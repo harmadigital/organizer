@@ -331,6 +331,7 @@ h1, h2, h3, p { margin: 0; }
 .app-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin-top: 16px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--app-primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
 .app-btn:active { background: var(--app-primary-dark); }
 .app-btn:disabled { opacity: .6; }
+.app-btn.is-light { background: var(--app-primary-soft); color: var(--app-primary); }
 .app-btn.is-busy { position: relative; color: transparent; }
 .app-btn.is-busy::after { content: ""; position: absolute; width: 22px; height: 22px; border: 3px solid rgba(255, 255, 255, .45); border-top-color: #fff; border-radius: 50%; animation: app-spin .7s linear infinite; }
 .app-btn-success { background: var(--app-success); }
@@ -580,3 +581,18 @@ body.app.is-typing .app-toast { bottom: 16px; }
 .app-install-card p { margin-top: 12px; color: var(--app-muted); font-size: 14px; }
 .app-install-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .app-install-card-actions:not(:has(button:not([hidden]))) { display: none; }
+.app-tile.is-report .app-icon { background: var(--app-warning-soft); color: var(--app-warning); }
+
+/* Laporan seksi (Seksi Saya) */
+.app-report { padding: 16px; }
+.app-report-head { display: flex; align-items: center; gap: 12px; }
+.app-report-head .app-chip { flex: none; margin-left: auto; }
+.app-report-list { display: grid; gap: 12px; }
+.app-row-icon.is-report { background: var(--app-warning-soft); color: var(--app-warning); }
+.app-report-body { margin: 14px 0 0; }
+.app-report-body dt { margin-top: 10px; color: var(--app-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.app-report-body dd { margin: 2px 0 0; font-size: 15px; }
+.app-report-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.app-report-photo { position: relative; aspect-ratio: 1; }
+.app-report-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.app-report-photo .app-thumb-remove { border: 0; cursor: pointer; }

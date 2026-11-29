@@ -3,6 +3,8 @@
 namespace Tests\Feature\Events;
 
 use App\Actions\Calendar\SaveCalendarEntry;
+use App\Actions\Closeout\SaveDivisionReport;
+use App\Actions\Closeout\SaveSessionReport;
 use App\Actions\Finance\SaveBudgetItem;
 use App\Actions\Finance\SaveFinanceTransaction;
 use App\Actions\Meetings\PostMeetingComment;
@@ -75,6 +77,9 @@ class EventIsolationTest extends TestCase
         $calendarEntry = $this->app->make(SaveCalendarEntry::class)->handle($event, new CalendarEntry, ['title' => 'Kegiatan '.$suffix, 'division_id' => $division->id, 'starts_on' => '2026-12-05'], $this->organizer);
         $budgetItem = $this->app->make(SaveBudgetItem::class)->handle($event, new BudgetItem, ['title' => 'Pos '.$suffix, 'amount' => 1000000], $division->id, null, $this->organizer);
         $transaction = $this->app->make(SaveFinanceTransaction::class)->handle($event, new FinanceTransaction, FinanceKind::Expense, ['occurred_on' => '2026-12-01', 'description' => 'Belanja '.$suffix, 'amount' => 250000, 'party' => null, 'notes' => null], $budgetItem->id, null, [], $this->organizer);
+        $report = $this->app->make(SaveDivisionReport::class)->handle($event, $division, ['summary' => 'Laporan '.$suffix], [UploadedFile::fake()->image('foto.jpg')], $this->organizer);
+        $session = $event->sessions()->create(['title' => 'Ibadah '.$suffix, 'starts_on' => '2026-12-24', 'ends_on' => '2026-12-24', 'sort_order' => 0]);
+        $sessionReport = $this->app->make(SaveSessionReport::class)->handle($event, $session, ['attendance' => 100, 'summary' => 'Acara '.$suffix, 'notes' => null], [UploadedFile::fake()->image('acara.jpg')], $this->organizer);
 
         return [
             'event' => $event,
@@ -91,6 +96,9 @@ class EventIsolationTest extends TestCase
             'calendarEntry' => $calendarEntry,
             'budgetItem' => $budgetItem,
             'transaction' => $transaction,
+            'photo' => $report->photos()->sole()->getKey(),
+            'session' => $session,
+            'sessionPhoto' => $sessionReport->photos()->sole()->getKey(),
         ];
     }
 
@@ -103,7 +111,12 @@ class EventIsolationTest extends TestCase
 
         foreach ($route->parameterNames() as $name) {
             // {comment} under a meeting is a meeting comment; under a task, a task comment.
-            $key = $name === 'comment' && in_array('meeting', $route->parameterNames(), true) ? 'meetingComment' : $name;
+            // {photo} under an acara is a photo of the laporan acara; under a division, of the laporan seksi.
+            $key = match (true) {
+                $name === 'comment' && in_array('meeting', $route->parameterNames(), true) => 'meetingComment',
+                $name === 'photo' && in_array('session', $route->parameterNames(), true) => 'sessionPhoto',
+                default => $name,
+            };
             $parameters[$name] = $records[$key];
         }
 

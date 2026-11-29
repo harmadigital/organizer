@@ -7,6 +7,7 @@ use App\Enums\EventAbility;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\CalendarAuthority;
+use App\Services\CloseoutAuthority;
 use App\Services\EventAccess;
 use App\Services\FinanceAuthority;
 use App\Services\LibraryAuthority;
@@ -22,6 +23,7 @@ class EventPolicy
         private LibraryAuthority $library,
         private CalendarAuthority $calendar,
         private FinanceAuthority $finance,
+        private CloseoutAuthority $closeout,
     ) {}
 
     public function create(User $user): bool
@@ -109,6 +111,14 @@ class EventPolicy
     public function viewFinance(User $user, Event $event): bool
     {
         return $this->finance->canView($user, $event);
+    }
+
+    /**
+     * The "Penutupan" tab: laporan seksi, evaluation and the LPJ, from the evaluation phase on.
+     */
+    public function viewCloseout(User $user, Event $event): bool
+    {
+        return $this->closeout->canView($user, $event);
     }
 
     /**

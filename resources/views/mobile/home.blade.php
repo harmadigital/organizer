@@ -44,10 +44,16 @@
         </div>
     @endif
 
-    @if ($features && ($features['cash'] || $features['meetings'] || $features['divisions'] !== [] || $features['report']))
+    @if ($features && ($features['cash'] || $features['meetings'] || $features['divisions'] !== [] || $features['report'] || $features['closeout'] !== [] || $features['activity']))
         <section class="app-section">
             <h3 class="app-section-title">Untuk peran Anda</h3>
             <div class="app-tiles">
+                @if ($features['activity'])
+                    <a href="{{ $features['activity']['url'] }}" class="app-tile is-report"><x-mobile.icon name="file" /><strong>Laporan Kegiatan</strong><small>{{ $features['activity']['has_global'] ? 'Laporan umum ada' : 'Laporan umum belum' }} · {{ $features['activity']['written'] }}/{{ $features['activity']['total'] }} acara</small></a>
+                @endif
+                @foreach ($features['closeout'] as $closeout)
+                    <a href="{{ $closeout['url'] }}" class="app-tile is-report"><x-mobile.icon name="file" /><strong>Laporan {{ $closeout['name'] }}</strong><small>{{ $closeout['written'] ? 'Sudah ditulis · ubah' : 'Belum ditulis' }}</small></a>
+                @endforeach
                 @if ($features['cash'])
                     <a href="{{ $features['cash']['url'] }}" class="app-tile is-wallet"><x-mobile.icon name="wallet" /><strong>Kas</strong><small>Saldo &amp; catat uang</small></a>
                 @endif

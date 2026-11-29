@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Event extends Model
 {
@@ -191,6 +192,30 @@ class Event extends Model
     public function divisions(): HasMany
     {
         return $this->hasMany(Division::class);
+    }
+
+    /**
+     * @return HasMany<DivisionReport, $this>
+     */
+    public function divisionReports(): HasMany
+    {
+        return $this->hasMany(DivisionReport::class);
+    }
+
+    /**
+     * @return HasMany<SessionReport, $this>
+     */
+    public function sessionReports(): HasMany
+    {
+        return $this->hasMany(SessionReport::class);
+    }
+
+    /**
+     * @return HasOne<EventReport, $this>
+     */
+    public function report(): HasOne
+    {
+        return $this->hasOne(EventReport::class);
     }
 
     /**

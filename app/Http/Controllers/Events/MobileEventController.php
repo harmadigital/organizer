@@ -18,6 +18,8 @@ use App\Models\Task;
 use App\Models\TaskComment;
 use App\Models\User;
 use App\Services\AppWorkspace;
+use App\Services\CloseoutAuthority;
+use App\Services\CloseoutReport;
 use App\Services\DisplayTime;
 use App\Services\EventSummary;
 use App\Services\FinanceReport;
@@ -189,7 +191,7 @@ class MobileEventController extends Controller
      * Seksi Saya: how far the division is, its open tasks, who serves in it and its latest
      * photos and documents. A division counts its sub-divisions.
      */
-    public function division(Request $request, Event $event, Division $division, TaskAuthority $authority, WorkProgress $progress, TodayBoard $board): View
+    public function division(Request $request, Event $event, Division $division, TaskAuthority $authority, WorkProgress $progress, TodayBoard $board, CloseoutAuthority $closeout): View
     {
         Gate::authorize('viewWork', $event);
 
@@ -225,6 +227,7 @@ class MobileEventController extends Controller
             'openTasks' => $tasks->filter(fn (Task $task): bool => ! $task->status->isClosed() && $task->status !== TaskStatus::Draft)
                 ->sortBy(fn (Task $task): string => ($task->due_on?->toDateString() ?? '9999-12-31').str_pad((string) $task->id, 10, '0', STR_PAD_LEFT))
                 ->map($row)->values()->all(),
+            'report' => $this->divisionReport($user, $event, $division->setRelation('event', $event), $closeout),
             'members' => EventRoleAssignment::query()
                 ->whereIn('division_id', $divisionIds)
                 ->whereNull('ends_at')
@@ -261,6 +264,24 @@ class MobileEventController extends Controller
             'shell' => $this->shell($request, $event),
             'event' => $event,
             'summary' => $summary->build($request->user(), $event),
+        ]);
+    }
+
+    /**
+     * Laporan Kegiatan: the laporan umum and a laporan per acara, written by the core team in
+     * the evaluation phase; everyone who sees Penutupan may read it.
+     */
+    public function closeout(Request $request, Event $event, CloseoutReport $report): View
+    {
+        Gate::authorize('viewCloseout', $event);
+        $closeout = $report->build($request->user(), $event);
+
+        return view('mobile.closeout', [
+            'shell' => $this->shell($request, $event),
+            'event' => $event,
+            'canWrite' => $closeout['can_write_global'],
+            'global' => $closeout['event_report'],
+            'acara' => $closeout['acara'],
         ]);
     }
 
@@ -340,6 +361,36 @@ class MobileEventController extends Controller
             'delete_url' => $authority->canDeleteComment($viewer, $comment->setRelation('task', $task->setRelation('event', $event)))
                 ? route('events.tasks.comments.delete', [$event, $task, $comment])
                 : null,
+        ];
+    }
+
+    /**
+     * The laporan seksi shown on Seksi Saya in the evaluation phase: the report of the
+     * top-level division (a sub-division writes in its parent's).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function divisionReport(User $user, Event $event, Division $division, CloseoutAuthority $closeout): ?array
+    {
+        if (! $closeout->isReporting($event)) {
+            return null;
+        }
+
+        $root = $closeout->rootOf($division);
+        $report = $event->divisionReports()->where('division_id', $root->id)->with('photos')->first();
+
+        return [
+            'division' => $root->name,
+            'can_write' => $closeout->canWrite($user, $root->setRelation('event', $event)),
+            'save_url' => route('events.reports.save', [$event, $root]),
+            'summary' => $report?->summary,
+            'obstacles' => $report?->obstacles,
+            'recommendations' => $report?->recommendations,
+            'photos' => $report === null ? [] : $report->photos->map(fn (Document $photo): array => [
+                'url' => route('events.reports.photo', [$event, $root, $photo->id]),
+                'delete_url' => route('events.reports.photo.delete', [$event, $root, $photo->id]),
+                'title' => $photo->title,
+            ])->all(),
         ];
     }
 

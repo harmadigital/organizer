@@ -67,6 +67,7 @@ class SaveEventRequest extends JsonFormRequest
             'theme' => ['nullable', 'string', 'max:255'],
             'subtheme' => ['nullable', 'string', 'max:255'],
             'sessions' => ['required', 'array', 'min:1', 'max:'.self::MAX_SESSIONS],
+            'sessions.*.id' => ['nullable', 'integer'],
             'sessions.*.title' => ['nullable', 'string', 'max:150'],
             'sessions.*.starts_on' => ['required', 'date_format:Y-m-d'],
             'sessions.*.ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:sessions.*.starts_on'],
@@ -168,6 +169,7 @@ class SaveEventRequest extends JsonFormRequest
     public function sessions(): array
     {
         return array_map(fn (array $session): array => [
+            'id' => filled($session['id'] ?? null) ? (int) $session['id'] : null,
             'title' => filled($session['title'] ?? null) ? trim($session['title']) : null,
             'starts_on' => $session['starts_on'],
             'ends_on' => $session['ends_on'] ?? null,

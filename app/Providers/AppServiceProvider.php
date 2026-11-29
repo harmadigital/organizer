@@ -8,16 +8,19 @@ use App\Models\BudgetItem;
 use App\Models\CalendarEntry;
 use App\Models\CommitteeRole;
 use App\Models\Division;
+use App\Models\DivisionReport;
 use App\Models\DivisionTemplate;
 use App\Models\Document;
 use App\Models\Event;
 use App\Models\EventCategory;
 use App\Models\EventMembership;
+use App\Models\EventReport;
 use App\Models\EventRoleAssignment;
 use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
+use App\Models\SessionReport;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Venue;
@@ -156,6 +159,9 @@ class AppServiceProvider extends ServiceProvider
             'calendar_entry' => CalendarEntry::class,
             'budget_item' => BudgetItem::class,
             'finance_transaction' => FinanceTransaction::class,
+            'division_report' => DivisionReport::class,
+            'session_report' => SessionReport::class,
+            'event_report' => EventReport::class,
         ]);
     }
 }

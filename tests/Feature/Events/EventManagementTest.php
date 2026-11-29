@@ -292,4 +292,41 @@ class EventManagementTest extends TestCase
         $response->assertSee('data-event-switcher', false)
             ->assertSee(route('events.overview', $event), false);
     }
+
+    public function test_new_dates_cannot_make_a_member_serve_on_two_events_at_once(): void
+    {
+        $event = $this->makeEvent();
+        $debora = User::factory()->create(['name' => 'Debora']);
+        $this->seat($debora, $event, CommitteeRoleKind::Treasurer);
+        $retreat = $this->makeEvent(['name' => 'Retret Pemuda', 'starts_on' => '2027-01-08', 'ends_on' => '2027-01-10']);
+        $this->seat($debora, $retreat, CommitteeRoleKind::Secretary);
+
+        $moved = $this->payload(['sessions' => [['title' => '', 'starts_on' => '2027-01-09', 'ends_on' => '2027-01-09', 'starts_at' => '', 'ends_at' => '', 'location' => '']]]);
+        $this->actingAs($this->organizer)->postJson(route('events.update', $event), $moved)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.sessions.0', 'Tanggal baru bertabrakan dengan event lain anggota panitia: Debora (Retret Pemuda, 8 Jan 2027 – 10 Jan 2027). Satu orang hanya boleh menjadi panitia di satu event pada waktu yang sama.');
+        $this->assertSame('2026-12-24', $event->fresh()->starts_on->toDateString());
+
+        $this->actingAs($this->organizer)->postJson(route('events.update', $event), $this->payload(['sessions' => [['title' => '', 'starts_on' => '2026-12-23', 'ends_on' => '2026-12-25', 'starts_at' => '', 'ends_at' => '', 'location' => '']]]))->assertOk();
+    }
+
+    public function test_editing_the_rangkaian_acara_keeps_the_acara_that_stay_so_their_reports_survive(): void
+    {
+        $other = $this->makeEvent(['name' => 'Retret Pemuda', 'starts_on' => '2027-01-08', 'ends_on' => '2027-01-10']);
+        $session = fn (string $title, string $date, ?int $id = null): array => ['id' => $id, 'title' => $title, 'starts_on' => $date, 'ends_on' => $date, 'starts_at' => '', 'ends_at' => '', 'location' => ''];
+        $this->actingAs($this->organizer)->postJson(route('events.insert'), $this->payload(['sessions' => [$session('Ibadah', '2026-12-24'), $session('Perayaan', '2026-12-25')]]))->assertCreated();
+        $event = Event::query()->latest('id')->first();
+        [$ibadah, $perayaan] = $event->sessions()->orderBy('sort_order')->get()->all();
+        $foreign = $other->sessions()->sole();
+
+        $this->actingAs($this->organizer)->postJson(route('events.update', $event), $this->payload(['sessions' => [
+            $session('Ibadah Malam Natal', '2026-12-24', $ibadah->id),
+            $session('Kunjungan', '2026-12-25', $foreign->id),
+        ]]))->assertOk();
+
+        $this->assertSame('Ibadah Malam Natal', $ibadah->fresh()->title);
+        $this->assertModelMissing($perayaan);
+        $this->assertSame(['Ibadah Malam Natal', 'Kunjungan'], $event->sessions()->orderBy('sort_order')->pluck('title')->all());
+        $this->assertSame($other->id, $foreign->fresh()->event_id);
+    }
 }

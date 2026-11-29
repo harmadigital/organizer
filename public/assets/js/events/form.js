@@ -95,6 +95,7 @@ var EventForm = (function () {
         renumberSessions();
 
         if (session) {
+            row.querySelector('[data-session-field="id"]').value = session.id || '';
             row.querySelector('[data-session-field="title"]').value = session.title || '';
             row.querySelector('[data-session-field="location"]').value = session.location || '';
             ['starts_on', 'ends_on', 'starts_at', 'ends_at'].forEach(function (name) {

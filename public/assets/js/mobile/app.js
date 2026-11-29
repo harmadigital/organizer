@@ -573,6 +573,25 @@ var OrganizerApp = (function () {
         });
     });
 
+    // ---- Hapus sesuatu setelah konfirmasi (mis. foto laporan seksi) ---------------------
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-remove-url]');
+
+        if (!button || (button.dataset.removeConfirm && !window.confirm(button.dataset.removeConfirm))) {
+            return;
+        }
+
+        button.disabled = true;
+        OrganizerHttp.request({ url: button.dataset.removeUrl, method: 'POST' }).then(function () {
+            var item = button.closest('[data-report-photo]') || button.parentNode;
+            item.remove();
+            toast('Dihapus.');
+        }, function (error) {
+            button.disabled = false;
+            toast(error.message, true);
+        });
+    });
+
     // ---- Undangan panitia: terima atau tolak -------------------------------------------
     document.addEventListener('click', function (event) {
         var button = event.target.closest('[data-respond]');

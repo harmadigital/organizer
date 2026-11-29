@@ -8,15 +8,18 @@ use App\Models\CommitteeRole;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\CommitteeOverlap;
 use App\Services\CurrentOrganization;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SaveEvent
 {
     public function __construct(
         private AuditLogger $audit,
         private CurrentOrganization $organization,
+        private CommitteeOverlap $overlap,
     ) {}
 
     /**
@@ -56,6 +59,7 @@ class SaveEvent
             }
 
             $event->fill($attributes);
+            $this->guardOverlappingMembers($event);
             $event->code = filled($attributes['code'] ?? null) ? $attributes['code'] : ($event->code ?? $this->nextCode($event));
 
             $changed = $event->getDirty();
@@ -113,6 +117,7 @@ class SaveEvent
                 $isOneDay = $endsOn === $session['starts_on'];
 
                 return [
+                    'id' => $session['id'] ?? null,
                     'title' => mb_substr(filled($session['title'] ?? null) ? $session['title'] : $eventName, 0, 150),
                     'starts_on' => $session['starts_on'],
                     'ends_on' => $endsOn,
@@ -131,11 +136,24 @@ class SaveEvent
      */
     private function syncSessions(Event $event, array $sessions): void
     {
-        $event->sessions()->delete();
+        // Acara keep their row (and their laporan) when the event is edited: a known id is
+        // updated in place, a new row is added, and only acara left out of the form are removed.
+        $existing = $event->sessions()->get()->keyBy('id');
+        $kept = [];
 
         foreach ($sessions as $position => $session) {
-            $event->sessions()->create([...$session, 'sort_order' => $position]);
+            $attributes = [...Arr::except($session, 'id'), 'sort_order' => $position];
+            $row = $existing->get($session['id'] ?? 0);
+
+            if ($row !== null) {
+                $row->update($attributes);
+                $kept[] = $row->id;
+            } else {
+                $kept[] = $event->sessions()->create($attributes)->id;
+            }
         }
+
+        $event->sessions()->whereNotIn('id', $kept)->delete();
     }
 
     /**
@@ -184,6 +202,30 @@ class SaveEvent
                 'target' => $objective->target,
             ])
             ->all();
+    }
+
+    /**
+     * New dates must not make the committee serve on two events at once: refused when a member
+     * of this event serves in another running event that the new dates overlap.
+     *
+     * @throws ValidationException
+     */
+    private function guardOverlappingMembers(Event $event): void
+    {
+        if (! $event->exists || ! $event->isDirty(['starts_on', 'ends_on'])) {
+            return;
+        }
+
+        $clashes = $this->overlap->clashesForMembersOf($event, $event->starts_on->toDateString(), $event->ends_on->toDateString());
+
+        if ($clashes->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'sessions' => 'Tanggal baru bertabrakan dengan event lain anggota panitia: '
+                    .$clashes->take(5)->map(fn ($clash): string => $clash->user->name.' ('.$clash->event->name.', '.$clash->event->dateRangeLabel().')')->join(', ')
+                    .($clashes->count() > 5 ? ', dan '.($clashes->count() - 5).' lainnya' : '')
+                    .'. Satu orang hanya boleh menjadi panitia di satu event pada waktu yang sama.',
+            ]);
+        }
     }
 
     private function copyRoleRules(Event $event): void

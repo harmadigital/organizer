@@ -59,6 +59,7 @@ class AppWorkspace
         private LibraryAuthority $library,
         private TaskAuthority $tasks,
         private CurrentOrganization $organization,
+        private CloseoutAuthority $closeout,
     ) {}
 
     /**
@@ -191,7 +192,9 @@ class AppWorkspace
      *     cash: ?array{url: string, can_manage: bool},
      *     meetings: ?array{url: string},
      *     divisions: list<array{id: int, name: string, url: string}>,
-     *     report: ?array{url: string}
+     *     report: ?array{url: string},
+     *     closeout: list<array{name: string, url: string, written: bool}>,
+     *     activity: ?array{url: string, written: int, total: int, has_global: bool}
      * }
      */
     public function features(User $user, Event $event): array
@@ -213,6 +216,24 @@ class AppWorkspace
                 ->all(),
             'report' => Gate::forUser($user)->allows('viewSummary', $event)
                 ? ['url' => route('app.events.report', $event)]
+                : null,
+            // Laporan seksi, only in the evaluation phase.
+            'closeout' => $this->closeout->divisionsToReport($user, $event)
+                ->map(fn (Division $division): array => [
+                    'name' => $division->name,
+                    'url' => route('app.events.division', [$event, $division]).'#laporan',
+                    'written' => $event->divisionReports()->where('division_id', $division->id)->exists(),
+                ])
+                ->values()
+                ->all(),
+            // Laporan umum and laporan acara: the core team, only in the evaluation phase.
+            'activity' => $this->closeout->canWriteGlobal($user, $event)
+                ? [
+                    'url' => route('app.events.closeout', $event),
+                    'written' => $event->sessionReports()->count(),
+                    'total' => $event->sessions()->count(),
+                    'has_global' => $event->report()->exists(),
+                ]
                 : null,
         ];
     }
@@ -237,6 +258,14 @@ class AppWorkspace
 
         if ($this->taskDivisions($user, $event) !== []) {
             $actions[] = $this->action('task', 'Tugas baru', 'Catat pekerjaan yang harus dikerjakan', 'task', null, 'task');
+        }
+
+        foreach ($this->closeout->divisionsToReport($user, $event) as $division) {
+            $actions[] = $this->action('report', 'Laporan '.$division->name, 'Hasil, kendala, dan saran seksi', 'note', route('app.events.division', [$event, $division]).'#laporan');
+        }
+
+        if ($this->closeout->canWriteGlobal($user, $event)) {
+            $actions[] = $this->action('activity', 'Laporan kegiatan', 'Laporan umum dan laporan tiap acara', 'note', route('app.events.closeout', $event));
         }
 
         $actions[] = $this->action('complete', 'Selesaikan tugas', 'Tandai tugas Anda yang sudah beres', 'check', route('app.tasks'));

@@ -444,3 +444,13 @@ input.is-invalid + input.form-control,
 .ui-brand{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none}
 .ui-brand-name{font-size:1.15rem;font-weight:700;color:var(--bs-gray-900);letter-spacing:-.01em}
 .app-sidebar .ui-brand-name{color:#fff}
+
+/* Penutupan: checklist, laporan seksi, foto */
+.ui-closeout-check { display:flex; align-items:center; gap:.75rem; height:100%; padding:1rem 1.1rem; border:1px dashed #f6c000; border-radius:.6rem; background:#fff8dd; }
+.ui-closeout-check.is-ok { border-color:#50cd89; background:#e8fff3; }
+.ui-closeout-report { padding:1.25rem 0; border-bottom:1px dashed #e2e4e7; }
+.ui-closeout-report:last-child { border-bottom:0; }
+.ui-closeout-photos { display:flex; flex-wrap:wrap; gap:.6rem; }
+.ui-closeout-photo { position:relative; width:110px; height:110px; border-radius:.6rem; overflow:hidden; background:#f1f1f4; }
+.ui-closeout-photo img { width:100%; height:100%; object-fit:cover; }
+.ui-closeout-photo .btn { position:absolute; top:.3rem; right:.3rem; }

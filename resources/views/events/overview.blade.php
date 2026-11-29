@@ -1,7 +1,7 @@
 @extends('layouts.main_layout', ['title' => $event->name, 'breadcrum' => ['Event', $event->code]])
 
 @section('content')
-    <div class="ui-page" data-event-page data-status-url="{{ route('events.status', $event) }}" data-phase-url="{{ route('events.phase', $event) }}">
+    <div class="ui-page" data-event-page data-status-url="{{ route('events.status', $event) }}" data-phase-url="{{ route('events.phase', $event) }}" data-copy-url="{{ route('events.copy', $event) }}">
         @include('events.partials.header', ['actionsView' => 'events.partials.overview-actions'])
 
         <div class="row g-5">
@@ -268,6 +268,45 @@
                             <button type="submit" class="btn btn-primary" data-phase-submit>
                                 <span class="indicator-label">Simpan</span>
                                 <span class="indicator-progress">Menyimpan...<span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endcan
+
+    @can('create', \App\Models\Event::class)
+        @php($nextStart = $event->starts_on->copy()->addYear())
+        @php($nextName = preg_match('/\b(20\d\d)\b/', $event->name) === 1 ? preg_replace_callback('/\b(20\d\d)\b/', fn ($year) => (string) ((int) $year[1] + 1), $event->name) : $event->name.' (salinan)')
+        <div class="modal fade" id="kt_modal_event_copy" tabindex="-1" aria-hidden="true" aria-labelledby="kt_modal_event_copy_title">
+            <div class="modal-dialog modal-dialog-centered mw-600px">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title" id="kt_modal_event_copy_title">Salin untuk Tahun Depan</h3>
+                        <button type="button" class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="Tutup"><i class="las la-times fs-2"></i></button>
+                    </div>
+                    <form class="form" id="kt_form_event_copy" novalidate>
+                        <div class="modal-body">
+                            <div class="alert alert-light-primary py-3 fs-7 mb-7">
+                                Ikut disalin: rangkaian acara, seksi, aturan jabatan, program kerja, tugas (kembali belum selesai, tanpa penanggung jawab), dan pos anggaran.
+                                Tidak disalin: anggota panitia, rapat, keuangan, dokumen, dan laporan.
+                            </div>
+                            <div class="fv-row mb-7">
+                                <label class="required fw-semibold fs-6 mb-2" for="event_copy_name">Nama event baru</label>
+                                <input type="text" name="name" id="event_copy_name" class="form-control form-control-solid" maxlength="200" value="{{ $nextName }}">
+                            </div>
+                            <div class="fv-row">
+                                <label class="required fw-semibold fs-6 mb-2" for="event_copy_starts_on">Tanggal acara pertama</label>
+                                <input type="text" name="starts_on" id="event_copy_starts_on" class="form-control form-control-solid" data-date-picker value="{{ $nextStart->toDateString() }}">
+                                <div class="fs-7 text-muted mt-2">Tanggal acara, program, dan tenggat tugas ikut bergeser sejauh selisih tanggal ini.</div>
+                            </div>
+                        </div>
+                        <div class="modal-footer flex-center">
+                            <button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary" data-copy-submit>
+                                <span class="indicator-label">Buat event baru</span>
+                                <span class="indicator-progress">Menyalin...<span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
                             </button>
                         </div>
                     </form>

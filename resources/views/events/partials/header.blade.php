@@ -32,6 +32,9 @@
         @can('viewLibrary', $event)
             <a @class(['nav-link', 'active' => request()->routeIs('events.library', 'events.library.*')]) href="{{ route('events.library', $event) }}">Media &amp; Dokumen</a>
         @endcan
+        @can('viewCloseout', $event)
+            <a @class(['nav-link', 'active' => request()->routeIs('events.closeout', 'events.closeout.*')]) href="{{ route('events.closeout', $event) }}">Penutupan</a>
+        @endcan
     </div>
 </x-ui.page-header>
 

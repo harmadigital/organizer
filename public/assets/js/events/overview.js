@@ -80,11 +80,35 @@ var KTEventOverview = (function () {
         });
     };
 
+    // Salin untuk tahun depan: buka event baru setelah tersalin.
+    var bindCopy = function () {
+        var modalElement = document.getElementById('kt_modal_event_copy');
+
+        if (!modalElement) {
+            return;
+        }
+
+        var form = modalElement.querySelector('form');
+
+        form.addEventListener('submit', function (submitEvent) {
+            submitEvent.preventDefault();
+
+            OrganizerHttp.submit(form, form.querySelector('[data-copy-submit]'), { url: page.dataset.copyUrl }).then(function (data) {
+                return OrganizerHttp.showSuccess('Event baru dibuat. Lengkapi panitianya di tab Panitia.').then(function () {
+                    window.location.href = data.url;
+                });
+            }).catch(function () {
+                // Pesan sudah ditampilkan oleh OrganizerHttp.submit.
+            });
+        });
+    };
+
     return {
         init: function () {
             bindEdit();
             bindStatus();
             bindPhase();
+            bindCopy();
         },
     };
 })();

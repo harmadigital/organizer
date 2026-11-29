@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Events\CalendarController;
+use App\Http\Controllers\Events\CloseoutController;
 use App\Http\Controllers\Events\CommitteeController;
 use App\Http\Controllers\Events\EventController;
 use App\Http\Controllers\Events\FinanceController;
@@ -58,6 +59,7 @@ Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'or
                 Route::get('/meetings/{meeting}', 'meeting')->name('meeting');
                 Route::get('/divisions/{division}', 'division')->name('division');
                 Route::get('/report', 'report')->name('report');
+                Route::get('/closeout', 'closeout')->name('closeout');
                 Route::get('/tasks/{task}', 'task')->name('task');
                 Route::get('/tasks/{task}/comments', 'taskComments')->name('task.comments');
             });
@@ -183,6 +185,7 @@ Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'or
                 Route::post('/update', 'update')->name('update');
                 Route::post('/status', 'changeStatus')->name('status');
                 Route::post('/phase', 'changePhase')->name('phase');
+                Route::post('/copy', 'copy')->name('copy');
                 Route::get('/people-options', 'eventPeopleOptions')->name('event_people_options');
             });
 
@@ -250,6 +253,21 @@ Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'or
                 Route::post('/finance/transactions/{transaction}/delete', 'deleteTransaction')->name('finance.transactions.delete');
                 Route::get('/finance/transactions/{transaction}/receipts/{document}', 'receipt')->name('finance.transactions.receipt');
                 Route::post('/finance/transactions/{transaction}/receipts/{document}/delete', 'removeReceipt')->name('finance.transactions.receipt.delete');
+            });
+
+            // Penutupan: {division} and {session} resolve through the event; {photo} is checked
+            // against that division's or acara's report.
+            Route::controller(CloseoutController::class)->group(function () {
+                Route::get('/closeout', 'index')->name('closeout');
+                Route::get('/closeout/lpj', 'lpj')->name('closeout.lpj');
+                Route::get('/closeout/lpj/docx', 'lpjDocx')->name('closeout.lpj.docx');
+                Route::post('/reports/event/save', 'saveEventReport')->name('reports.event.save');
+                Route::post('/reports/sessions/{session}/save', 'saveSessionReport')->name('reports.session.save');
+                Route::get('/reports/sessions/{session}/photos/{photo}', 'sessionPhoto')->whereNumber('photo')->name('reports.session.photo');
+                Route::post('/reports/sessions/{session}/photos/{photo}/delete', 'removeSessionPhoto')->whereNumber('photo')->name('reports.session.photo.delete');
+                Route::post('/reports/{division}/save', 'saveReport')->whereNumber('division')->name('reports.save');
+                Route::get('/reports/{division}/photos/{photo}', 'photo')->whereNumber('photo')->whereNumber('division')->name('reports.photo');
+                Route::post('/reports/{division}/photos/{photo}/delete', 'removePhoto')->whereNumber('photo')->whereNumber('division')->name('reports.photo.delete');
             });
 
             // {calendarEntry} resolves through Event::calendarEntries().

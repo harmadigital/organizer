@@ -6,6 +6,7 @@
 @php($activate = $statusMenu->first(fn ($transition) => $transition === \App\Enums\EventStatus::Active))
 @php($menuTransitions = $statusMenu->reject(fn ($transition) => $transition === \App\Enums\EventStatus::Active)->values())
 @php($canChangePhase = auth()->user()->can('changePhase', $event))
+@php($canCopy = auth()->user()->can('create', \App\Models\Event::class))
 
 @can('viewSummary', $event)
     <button type="button" class="btn btn-primary" data-summary-open>
@@ -23,7 +24,7 @@
         <i class="ki-duotone ki-pencil fs-4"><span class="path1"></span><span class="path2"></span></i> Ubah
     </button>
 @endcan
-@if ($canChangePhase || $menuTransitions->isNotEmpty())
+@if ($canChangePhase || $canCopy || $menuTransitions->isNotEmpty())
     <div class="dropdown" data-event-more>
         <button type="button" class="btn btn-light" data-bs-toggle="dropdown" aria-expanded="false">
             Lainnya <i class="ki-duotone ki-down fs-5 ms-1"></i>
@@ -32,8 +33,11 @@
             @if ($canChangePhase)
                 <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#kt_modal_event_phase">Ubah Fase</button></li>
             @endif
+            @if ($canCopy)
+                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#kt_modal_event_copy">Salin untuk Tahun Depan</button></li>
+            @endif
             @foreach ($menuTransitions as $transition)
-                @if ($transition === \App\Enums\EventStatus::Cancelled && ($canChangePhase || $loop->index > 0))
+                @if ($transition === \App\Enums\EventStatus::Cancelled && ($canChangePhase || $canCopy || $loop->index > 0))
                     <li><hr class="dropdown-divider"></li>
                 @endif
                 <li>

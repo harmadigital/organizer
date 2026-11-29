@@ -95,6 +95,7 @@
 
                                 <template data-session-template>
                                     <div class="ui-session-row" data-session-row>
+                                        <input type="hidden" data-session-field="id">
                                         <div class="row g-4">
                                             <div class="col-md-6 fv-row">
                                                 <label class="fw-semibold fs-7 mb-1">Nama acara</label>

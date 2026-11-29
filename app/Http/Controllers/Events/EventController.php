@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Events;
 
 use App\Actions\Events\ChangeEventPhase;
 use App\Actions\Events\ChangeEventStatus;
+use App\Actions\Events\CopyEvent;
 use App\Actions\Events\RespondToMembership;
 use App\Actions\Events\SaveEvent;
 use App\Enums\EventAbility;
@@ -15,6 +16,7 @@ use App\Enums\TaskStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Events\ChangeEventPhaseRequest;
 use App\Http\Requests\Events\ChangeEventStatusRequest;
+use App\Http\Requests\Events\CopyEventRequest;
 use App\Http\Requests\Events\SaveEventRequest;
 use App\Models\Event;
 use App\Models\EventCategory;
@@ -123,6 +125,16 @@ class EventController extends Controller
         return $this->jsonSuccess(['id' => $event->getKey(), 'url' => route('events.overview', $event)], 201);
     }
 
+    /**
+     * "Salin untuk tahun depan": a new draft event from this one (see CopyEvent).
+     */
+    public function copy(CopyEventRequest $request, Event $event, CopyEvent $copyEvent): JsonResponse
+    {
+        $copy = $copyEvent->handle($event, $request->copyAttributes(), $request->user());
+
+        return $this->jsonSuccess(['id' => $copy->getKey(), 'url' => route('events.overview', $copy)], 201);
+    }
+
     public function overview(Request $request, Event $event, DisplayTime $displayTime, TaskAuthority $work, WorkProgress $progress): View
     {
         $event->load(['category', 'venue', 'unit', 'responsibleUser', 'objectives', 'sessions', 'statusHistories.actor']);
@@ -196,6 +208,7 @@ class EventController extends Controller
             ]),
             'responsible_user_id_label' => $event->responsibleUser?->name,
             'sessions' => $event->sessions->map(fn ($session): array => [
+                'id' => $session->id,
                 'title' => $session->title,
                 'starts_on' => $session->starts_on->toDateString(),
                 'ends_on' => $session->lastsSeveralDays() ? $session->ends_on->toDateString() : null,

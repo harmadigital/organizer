@@ -15,6 +15,7 @@
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.3",
         "phpoffice/phpspreadsheet": "^5.9",
+        "phpoffice/phpword": "^1.4",
         "spatie/laravel-permission": "^8.3",
         "symfony/html-sanitizer": "^8.1",
         "yajra/laravel-datatables": "^13.0"
