@@ -19,6 +19,16 @@
     <meta property="og:site_name" content="Metronic by Keenthemes" />
     <link rel="canonical" href="{{ config('app.name', 'BoilerPlate Harma') }}" />
     <link rel="shortcut icon" href="assets/media/logos/favicon.ico" />
+    <!--begin::PWA: bisa dipasang di layar utama HP-->
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
+    <meta name="theme-color" content="#1b84ff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Organizer" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="{{ asset('assets/media/pwa/apple-touch-icon.png') }}" />
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/media/pwa/favicon-32.png') }}" />
+    <!--end::PWA-->
     <!--begin::Fonts(mandatory for all pages)-->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />
     <!--end::Fonts-->
@@ -80,8 +90,9 @@
                     <!--end::Sidebar mobile toggle-->
                     <!--begin::Mobile logo-->
                     <div class="d-flex align-items-center flex-grow-1 flex-lg-grow-0">
-                        <a href="index.html" class="d-lg-none">
-                            <img alt="Logo" src="{{ asset('assets/media/logo-long-black.png') }}" class="h-25px" />
+                        <a href="{{ route('dashboard.index') }}" class="d-lg-none ui-brand">
+                            <img alt="" src="{{ asset('assets/media/pwa/icon-192.png') }}" class="h-30px rounded-2" />
+                            <span class="ui-brand-name">Organizer</span>
                         </a>
                     </div>
                     <!--end::Mobile logo-->
@@ -186,11 +197,9 @@
                     <!--begin::Logo-->
                     <div class="app-sidebar-logo px-6" id="kt_app_sidebar_logo">
                         <!--begin::Logo image-->
-                        <a href="index.html">
-                            <img alt="Logo" src="{{ asset('assets/media/logo_newadex.png') }}"
-                                class="h-60px app-sidebar-logo-default" />
-                            <img alt="Logo" src="{{ asset('assets/media/logo_newadex.png') }}"
-                                class="h-15px app-sidebar-logo-minimize" />
+                        <a href="{{ route('dashboard.index') }}" class="ui-brand">
+                            <img alt="" src="{{ asset('assets/media/pwa/icon-192.png') }}" class="h-35px rounded-2" />
+                            <span class="ui-brand-name app-sidebar-logo-default">Organizer</span>
                         </a>
                         <!--end::Logo image-->
 
@@ -232,7 +241,7 @@
                     <!--begin::Footer-->
                     <div class="app-sidebar-footer flex-column-auto pt-2 pb-6 px-6" id="kt_app_sidebar_footer">
                         <a href="{{ route('logout') }}"
-                            onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
+                            onclick="event.preventDefault(); (window.OrganizerPwa ? OrganizerPwa.logout : function (form) { form.submit(); })(document.getElementById('logout-form'));"
                             class="btn btn-flex flex-center btn-custom btn-primary overflow-hidden text-nowrap px-0 h-40px w-100"
                             style="background-color: mediumvioletred; color: white;">
                             <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
@@ -359,6 +368,7 @@
     <script src="{{ asset('assets/js/organizer/date-picker.js') }}"></script>
     <script src="{{ asset('assets/js/organizer/select.js') }}"></script>
     <script src="{{ asset('assets/js/organizer/notifications.js') }}"></script>
+    <script src="{{ asset('assets/js/organizer/pwa.js') }}" data-sw-url="{{ asset('sw.js') }}" data-sw-scope="{{ url('/') }}/"></script>
     @stack('vendor_js')
     @yield('script')
     @if (session()->has('success'))

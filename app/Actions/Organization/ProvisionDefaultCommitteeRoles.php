@@ -83,7 +83,7 @@ class ProvisionDefaultCommitteeRoles
                 'kind' => Kind::Treasurer, 'scope' => Scope::Event, 'required' => true, 'singleton' => true,
                 'abilities' => [
                     Ability::EventView, Ability::CommitteeView, Ability::ProgramView,
-                    Ability::TaskView, Ability::TaskWork, Ability::MeetingView, Ability::CoordinationView,
+                    Ability::TaskView, Ability::TaskManage, Ability::TaskWork, Ability::MeetingView, Ability::CoordinationView,
                     Ability::IssueView, Ability::IssueReport, Ability::IssueManage,
                     Ability::DocumentView, Ability::DocumentManage, Ability::FinanceManage,
                 ],

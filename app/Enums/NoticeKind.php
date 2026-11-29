@@ -32,6 +32,20 @@ enum NoticeKind: string
         };
     }
 
+    /**
+     * Line icon of the phone app (x-mobile.icon) for the same notice.
+     */
+    public function appIcon(): string
+    {
+        return match ($this) {
+            self::CommitteeInvited => 'users',
+            self::TaskAssigned, self::TaskDueTomorrow => 'tasks',
+            self::TaskCommented => 'note',
+            self::MeetingScheduled, self::MeetingChanged, self::MeetingCancelled, self::MeetingTomorrow => 'calendar',
+            self::MinutesPublished => 'file',
+        };
+    }
+
     public function tone(): string
     {
         return match ($this) {

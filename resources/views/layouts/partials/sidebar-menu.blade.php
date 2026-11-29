@@ -1,20 +1,18 @@
 {{--
-    Urutan menu: Dashboard, User & Akses, Master Data, lalu grup Event paling akhir (Event,
-    Kalender Saya, Kategori Event). Kalender Saya satu-satunya halaman pribadi lintas event;
+    Urutan menu: Hari Ini, User & Akses, Master Data, lalu grup Event paling akhir (Event,
+    Kalender Saya, Kategori Event). Hari Ini dan Kalender Saya adalah halaman pribadi lintas event;
     halaman di dalam sebuah event dibuka lewat tab di header event, bukan lewat sidebar.
-    Setiap item dibungkus @can, kecuali Event dan Kalender Saya yang terbuka untuk semua yang masuk;
+    Setiap item dibungkus @can, kecuali Hari Ini, Event dan Kalender Saya yang terbuka untuk semua yang masuk;
     menu hanya penunjuk, hak akses tetap diperiksa di server.
 --}}
 @php($menuLink = fn (bool $isActive) => 'menu-link'.($isActive ? ' active' : ''))
 
-@can('dashboard.view')
-    <div class="menu-item pt-5">
-        <a class="{{ $menuLink(request()->routeIs('dashboard.index')) }}" href="{{ route('dashboard.index') }}">
-            <span class="menu-icon"><i class="ki-duotone ki-home fs-2"><span class="path1"></span><span class="path2"></span></i></span>
-            <span class="menu-title">Dashboard</span>
-        </a>
-    </div>
-@endcan
+<div class="menu-item pt-5">
+    <a class="{{ $menuLink(request()->routeIs('dashboard.index')) }}" href="{{ route('dashboard.index') }}">
+        <span class="menu-icon"><i class="ki-duotone ki-home fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+        <span class="menu-title">Hari Ini</span>
+    </a>
+</div>
 
 @canany(['users.view', 'roles.view'])
     <div class="menu-item pt-3">

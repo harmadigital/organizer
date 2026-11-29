@@ -401,7 +401,7 @@ class EventSummary
             'missing_roles' => $this->readiness->missingRequiredRoles($event),
             'without_coordinator' => $roots->reject(fn (Division $division): bool => in_array($division->id, $coordinated, true))->pluck('name')->values()->all(),
             'without_tasks' => $roots->reject(fn (Division $division): bool => in_array((string) $division->id, $groupsWithTasks, true))->pluck('name')->values()->all(),
-            'documents' => Document::query()->where('event_id', $event->getKey())->where('kind', Document::LIBRARY)->count(),
+            'documents' => Document::query()->where('event_id', $event->getKey())->where('category', Document::LIBRARY)->count(),
         ];
     }
 

@@ -19,12 +19,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * - Every active committee member may comment on any task.
  * - Changing a task ("Ubah") needs TaskManage for its division, or event-wide when the task
  *   belongs to no division (the core team: Ketua, Wakil, Sekretaris, Bendahara).
- * - A core team member who works on tasks event-wide but may not manage them (by default the
- *   Bendahara) may add and change core team tasks they own themselves.
+ * - A core team member who works on tasks event-wide but may not manage them (no default role;
+ *   an organization may set one up) may add and change core team tasks they own themselves.
  * - Core team programs (no division) are managed by whoever manages programs or tasks
  *   event-wide; division programs by ProgramManage for that division.
- * - Finishing a task ("Selesai") and keeping its result and files up to date needs a task
- *   manager, or TaskWork held by the task's owner or a collaborator. There is no review.
+ * - Finishing a task ("Selesai") and keeping its result and files up to date: the core team
+ *   that manages tasks for the whole event (TaskManage event-wide, by default Ketua, Wakil,
+ *   Sekretaris and Bendahara) may do it for any task; everyone else, division coordinators included,
+ *   only for tasks they own or work on. There is no review.
  * - Nothing changes once the event is completed, cancelled or archived.
  */
 class TaskAuthority
@@ -130,7 +132,9 @@ class TaskAuthority
     }
 
     /**
-     * Finishing the task and maintaining its result and files.
+     * Finishing the task and maintaining its result and files. The core team may do it for
+     * anyone's task; a division coordinator manages the division's tasks but finishes only
+     * their own, like every other member.
      */
     public function canWork(User $user, Task $task): bool
     {
@@ -138,14 +142,14 @@ class TaskAuthority
             return false;
         }
 
-        if ($this->canManage($user, $task)) {
+        $permissions = $this->access->for($user, $task->event);
+
+        if ($permissions->has(EventAbility::TaskManage) || $this->ownsCoreTask($user, $task)) {
             return true;
         }
 
-        $permissions = $this->access->for($user, $task->event);
-
         return $permissions->isActiveMember()
-            && $permissions->hasAnywhere(EventAbility::TaskWork)
+            && ($permissions->hasAnywhere(EventAbility::TaskWork) || $permissions->hasAnywhere(EventAbility::TaskManage))
             && $task->isWorkedOnBy($permissions->membership);
     }
 

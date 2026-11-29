@@ -16,6 +16,7 @@ use App\Services\TaskAuthority;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\BuildsCommittees;
 use Tests\Concerns\BuildsWork;
 use Tests\TestCase;
@@ -125,6 +126,31 @@ class TaskStatusTest extends TestCase
         $this->complete($this->worker, $task, 'Bukan tugas saya')->assertForbidden();
 
         $this->assertNull($task->fresh()->result);
+    }
+
+    public function test_a_division_coordinator_manages_but_does_not_finish_a_members_task(): void
+    {
+        $task = $this->taskOfTheWorker(['title' => 'Susun liturgi']);
+
+        $this->complete($this->coordinator, $task, 'Saya anggap beres.')->assertForbidden();
+        $this->actingAs($this->coordinator)->post(route('events.tasks.result', [$this->event, $task]), ['result' => 'Catatan koordinator'], ['Accept' => 'application/json'])->assertForbidden();
+        $this->assertSame(TaskStatus::Todo, $task->fresh()->status);
+
+        $this->assertTrue($this->app->make(TaskAuthority::class)->canManage($this->coordinator, $task), 'The coordinator still changes and assigns the task.');
+
+        $own = $this->makeTask($this->event, ['division_id' => $this->acara->id, 'owner_membership_id' => $this->membershipOf($this->coordinator, $this->event)->id]);
+        $this->complete($this->coordinator, $own, 'Tugas saya sendiri.')->assertOk();
+    }
+
+    #[TestWith([CommitteeRoleKind::Secretary])]
+    #[TestWith([CommitteeRoleKind::Treasurer])]
+    public function test_the_core_team_finishes_any_members_task(CommitteeRoleKind $kind): void
+    {
+        $core = User::factory()->create();
+        $this->seat($core, $this->event, $kind);
+        $task = $this->taskOfTheWorker();
+
+        $this->complete($core, $task, 'Diselesaikan setelah rapat.')->assertOk()->assertJsonPath('data.status', 'completed');
     }
 
     public function test_a_collaborator_may_finish_the_task(): void

@@ -338,6 +338,18 @@ input.is-invalid + input.form-control,
 .ui-notice-list .ui-notice { border-bottom:1px dashed #e2e4e7; border-radius:0; }
 .ui-notice-list .ui-notice:last-child { border-bottom:0; }
 
+/* Hari Ini */
+.ui-today-head         { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem; }
+.ui-today-greeting     { color:#1d2327; font-size:1.6rem; font-weight:700; margin:0 0 .2rem; }
+.ui-today-task         { display:flex; align-items:center; gap:1rem; padding:.85rem 0; border-bottom:1px dashed #e2e4e7; }
+.ui-today-task:last-child { border-bottom:0; }
+.ui-today-agenda       { display:flex; align-items:flex-start; gap:.7rem; padding:.45rem 0; color:inherit; }
+.ui-today-agenda:hover .ui-task-title { color:#2271b1; }
+.ui-today-event        { display:block; height:100%; padding:1.1rem 1.25rem; background:#fff; border:1px solid #e2e4e7; border-radius:.6rem; color:inherit; }
+.ui-today-event:hover  { border-color:#9ec2e6; box-shadow:0 .25rem .75rem rgba(0,0,0,.04); }
+.ui-today-next         { display:flex; flex-wrap:wrap; gap:.25rem .5rem; margin-top:.75rem; padding-top:.75rem; border-top:1px dashed #e2e4e7; font-size:.85rem; }
+
+
 /* Keuangan: tabel gaya buku kas */
 .ui-finance-toolbar    { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem; border-bottom:1px solid #e2e4e7; }
 .ui-finance-filter     { display:flex; align-items:center; gap:.6rem; min-width:260px; max-width:100%; padding-bottom:.6rem; }
@@ -423,5 +435,12 @@ input.is-invalid + input.form-control,
   .ui-calendar.fc .fc-header-toolbar .fc-toolbar-chunk:nth-child(1){ margin-bottom:0; }
   .ui-calendar.fc .fc-toolbar.fc-footer-toolbar{ justify-content:center; }
   .ui-calendar-detail-row{ flex-direction:column; gap:.15rem; }
+  .ui-today-task{ flex-wrap:wrap; }
+  .ui-today-task .btn{ width:100%; }
   .ui-calendar-item-footer [data-item-open], .ui-calendar-item-footer [data-item-calendar-link]{ flex:1 1 100%; }
 }
+
+/* Brand: app icon + name, in the sidebar and on the phone header */
+.ui-brand{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none}
+.ui-brand-name{font-size:1.15rem;font-weight:700;color:var(--bs-gray-900);letter-spacing:-.01em}
+.app-sidebar .ui-brand-name{color:#fff}

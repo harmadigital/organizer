@@ -86,8 +86,10 @@ class TaskManagementTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_the_treasurer_adds_and_changes_core_team_tasks_for_themselves_only(): void
+    public function test_a_core_role_that_works_on_but_does_not_manage_tasks_adds_and_changes_its_own_only(): void
     {
+        // The Bendahara manages tasks by default; an organization may set it up without.
+        $this->role(CommitteeRoleKind::Treasurer)->abilities()->where('ability', 'task.manage')->delete();
         $treasurer = User::factory()->create();
         $this->seat($treasurer, $this->event, CommitteeRoleKind::Treasurer);
         $own = $this->membershipOf($treasurer, $this->event)->id;

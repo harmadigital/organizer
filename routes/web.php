@@ -7,6 +7,7 @@ use App\Http\Controllers\Events\EventController;
 use App\Http\Controllers\Events\FinanceController;
 use App\Http\Controllers\Events\LibraryController;
 use App\Http\Controllers\Events\MeetingController;
+use App\Http\Controllers\Events\MobileEventController;
 use App\Http\Controllers\Events\TaskController;
 use App\Http\Controllers\Events\WorkController;
 use App\Http\Controllers\Master\CommitteeRoleController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Master\PermissionController;
 use App\Http\Controllers\Master\RoleController;
 use App\Http\Controllers\Master\UserController;
 use App\Http\Controllers\Master\VenueController;
+use App\Http\Controllers\MobileController;
 use App\Http\Controllers\MyCalendarController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Organization\OrganizationProfileController;
@@ -24,8 +26,42 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::name('dashboard.')->middleware(['auth:web', config('jetstream.auth_session'), 'verified'])->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('index');
+    Route::get('/', [DashboardController::class, 'index'])->name('index');
 });
+
+// The phone app (PWA): its own screens, the same rules as the web. Saving goes through the
+// event routes below, so every check stays in one place.
+Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'organization.configured'])
+    ->name('app.')
+    ->prefix('app')
+    ->group(function () {
+        Route::controller(MobileController::class)->group(function () {
+            Route::get('/', 'home')->name('home');
+            Route::get('/tasks', 'tasks')->name('tasks');
+            Route::get('/schedule', 'schedule')->name('schedule');
+            Route::get('/notifications', 'notifications')->name('notifications');
+            Route::get('/notifications/{notification}/open', 'openNotice')->whereUuid('notification')->name('notifications.open');
+            Route::get('/account', 'account')->name('account');
+            Route::post('/use-event/{event}', 'chooseEvent')->name('choose_event');
+            Route::get('/web', 'useWeb')->name('web');
+        });
+
+        // {meeting}, {division} and {task} resolve through the event, like the web routes.
+        Route::middleware('event.access')
+            ->prefix('events/{event}')
+            ->scopeBindings()
+            ->name('events.')
+            ->controller(MobileEventController::class)
+            ->group(function () {
+                Route::get('/cash', 'cash')->name('cash');
+                Route::get('/meetings', 'meetings')->name('meetings');
+                Route::get('/meetings/{meeting}', 'meeting')->name('meeting');
+                Route::get('/divisions/{division}', 'division')->name('division');
+                Route::get('/report', 'report')->name('report');
+                Route::get('/tasks/{task}', 'task')->name('task');
+                Route::get('/tasks/{task}/comments', 'taskComments')->name('task.comments');
+            });
+    });
 
 Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update_ajax')->middleware('auth');
 

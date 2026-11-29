@@ -14,6 +14,7 @@ use Illuminate\Database\Console\WipeCommand;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
+use Symfony\Component\Finder\SplFileInfo;
 use Tests\TestCase;
 
 class FoundationTest extends TestCase
@@ -116,7 +117,7 @@ class FoundationTest extends TestCase
             ->assertDontSee('>Organisasi</span>', false)
             ->assertDontSee('menu-accordion', false)
             ->assertSeeInOrder([
-                '<span class="menu-title">Dashboard</span>',
+                '<span class="menu-title">Hari Ini</span>',
                 '>User &amp; Akses</span>',
                 route('master.user.index'),
                 route('master.role.index'),
@@ -156,14 +157,28 @@ class FoundationTest extends TestCase
 
         $this->actingAs($viewer)->get(route('dashboard.index'))
             ->assertOk()
-            ->assertSee('Dashboard')
+            ->assertSee('Hari Ini')
             ->assertDontSee(route('master.user.index'), false)
             ->assertDontSee(route('master.role.index'), false);
     }
 
+    /**
+     * Views of the web pages. The phone app (views/mobile) uses the phone's own date picker
+     * and dropdown on purpose.
+     *
+     * @return list<SplFileInfo>
+     */
+    private function webViews(): array
+    {
+        return collect(File::allFiles(resource_path('views')))
+            ->reject(fn (SplFileInfo $file): bool => str_starts_with(str_replace('\\', '/', $file->getRelativePathname()), 'mobile/'))
+            ->values()
+            ->all();
+    }
+
     public function test_no_view_uses_the_browsers_native_date_or_time_inputs(): void
     {
-        $offenders = collect(File::allFiles(resource_path('views')))
+        $offenders = collect($this->webViews())
             ->filter(fn ($file) => preg_match('/type=["\'](date|datetime-local|time|month|week)["\']/i', $file->getContents()) === 1)
             ->map(fn ($file) => $file->getRelativePathname())
             ->values()
@@ -176,7 +191,7 @@ class FoundationTest extends TestCase
     {
         $offenders = [];
 
-        foreach (File::allFiles(resource_path('views')) as $file) {
+        foreach ($this->webViews() as $file) {
             preg_match_all('/<select\b[^>]*>/s', $file->getContents(), $matches);
 
             foreach ($matches[0] as $tag) {

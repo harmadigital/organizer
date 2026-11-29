@@ -5,6 +5,7 @@ namespace Tests\Feature\Events;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Finance\SaveBudgetItem;
 use App\Actions\Finance\SaveFinanceTransaction;
+use App\Actions\Library\AddLibraryItems;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Work\CompleteTask;
 use App\Enums\CommitteeRoleKind;
@@ -112,6 +113,7 @@ class EventSummaryTest extends TestCase
         $this->makeTask($this->event, ['title' => 'Susun RAB', 'due_on' => '2026-12-10']);
         $cancelled = $this->makeTask($this->event, ['title' => 'Sewa tenda', 'division_id' => $this->konsumsi->id, 'due_on' => '2026-11-01']);
         $cancelled->forceFill(['status' => TaskStatus::Cancelled])->save();
+        $this->app->make(AddLibraryItems::class)->link($this->event, 'https://example.com/denah', 'Denah gedung', null, $this->chair);
 
         $report = $this->summary($this->chair)->assertOk()->json('data');
 
@@ -131,6 +133,7 @@ class EventSummaryTest extends TestCase
 
         $this->assertSame(['Seksi Konsumsi'], $report['committee']['without_coordinator']);
         $this->assertSame(['Seksi Konsumsi'], $report['committee']['without_tasks']);
+        $this->assertSame(1, $report['committee']['documents']);
     }
 
     public function test_the_countdown_points_at_the_next_acara_of_the_rangkaian(): void

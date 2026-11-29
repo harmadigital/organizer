@@ -68,7 +68,8 @@ class AppServiceProvider extends ServiceProvider
      */
     private function shareNotifications(): void
     {
-        View::composer('layouts.partials.notification-bell', function ($view): void {
+        // The lonceng on the web and in the phone app share one look-up per request.
+        View::composer(['layouts.partials.notification-bell', 'mobile.partials.top-bar'], function ($view): void {
             $user = Auth::user();
 
             if ($user === null) {
@@ -77,13 +78,19 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
-            $this->app->make(CommitteeNotifier::class)->remindersFor($user);
-            $inbox = $this->app->make(NotificationInbox::class);
+            $request = request();
 
-            $view->with([
-                'bellUnread' => $inbox->unreadCount($user),
-                'bellNotices' => $inbox->latest($user),
-            ]);
+            if (! $request->attributes->has('organizer.bell')) {
+                $this->app->make(CommitteeNotifier::class)->remindersFor($user);
+                $inbox = $this->app->make(NotificationInbox::class);
+
+                $request->attributes->set('organizer.bell', [
+                    'bellUnread' => $inbox->unreadCount($user),
+                    'bellNotices' => $inbox->latest($user),
+                ]);
+            }
+
+            $view->with($request->attributes->get('organizer.bell'));
         });
     }
 
