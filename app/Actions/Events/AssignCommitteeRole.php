@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Enums\CommitteeRoleKind;
 use App\Enums\CommitteeRoleScope;
+use App\Enums\EventStatus;
 use App\Enums\MembershipStatus;
 use App\Enums\UserStatus;
 use App\Models\CommitteeRole;
@@ -16,6 +17,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\CommitteeNotifier;
 use App\Services\EventAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -50,6 +52,7 @@ class AssignCommitteeRole
             Event::query()->whereKey($event->getKey())->lockForUpdate()->first();
 
             $this->guardPerson($person);
+            $this->guardOverlappingEvent($event, $person);
             $this->guardRoleAndDivision($event, $role, $division);
 
             $rule = $this->ruleFor($event, $role);
@@ -101,6 +104,34 @@ class AssignCommitteeRole
     {
         if ($person->status !== UserStatus::Active) {
             throw ValidationException::withMessages(['user_id' => 'User nonaktif tidak dapat ditugaskan dalam kepanitiaan.']);
+        }
+    }
+
+    /**
+     * One person serves on one committee at a time: no role in an event whose dates overlap
+     * another running event (Draft or Active) where they serve or are still invited.
+     *
+     * @throws ValidationException
+     */
+    private function guardOverlappingEvent(Event $event, User $person): void
+    {
+        $clash = EventMembership::query()
+            ->where('user_id', $person->getKey())
+            ->where('event_id', '!=', $event->getKey())
+            ->whereIn('status', [MembershipStatus::Active, MembershipStatus::Invited])
+            ->whereHas('event', fn (Builder $other) => $other
+                ->where('organization_id', $event->organization_id)
+                ->whereIn('status', [EventStatus::Draft, EventStatus::Active])
+                // Overlap of [starts_on, ends_on]; dates compared as Y-m-d with >= and <.
+                ->where('starts_on', '<', $event->ends_on->copy()->addDay()->toDateString())
+                ->where('ends_on', '>=', $event->starts_on->toDateString()))
+            ->with('event:id,name,starts_on,ends_on')
+            ->first();
+
+        if ($clash !== null) {
+            throw ValidationException::withMessages([
+                'user_id' => $person->name.' sudah menjadi panitia '.$clash->event->name.' ('.$clash->event->dateRangeLabel().'), yang tanggalnya bertabrakan dengan event ini. Satu orang hanya boleh menjadi panitia di satu event pada waktu yang sama.',
+            ]);
         }
     }
 

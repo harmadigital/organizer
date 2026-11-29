@@ -188,6 +188,33 @@ class CommitteeTest extends TestCase
         ])->assertStatus(422)->assertJsonStructure(['errors' => ['committee_role_id']]);
     }
 
+    public function test_one_person_serves_on_one_committee_at_a_time(): void
+    {
+        $person = User::factory()->create(['name' => 'Debora']);
+        $overlapping = $this->makeEvent(['name' => 'Malam Kudus', 'starts_on' => '2026-12-25', 'ends_on' => '2026-12-26']);
+        $this->seat($person, $overlapping, CommitteeRoleKind::Treasurer, accepted: false);
+
+        $this->assign($this->organizer, $person, CommitteeRoleKind::Secretary)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.user_id.0', 'Debora sudah menjadi panitia Malam Kudus (25 Des 2026 – 26 Des 2026), yang tanggalnya bertabrakan dengan event ini. Satu orang hanya boleh menjadi panitia di satu event pada waktu yang sama.');
+        $this->assertFalse($this->event->memberships()->where('user_id', $person->id)->exists());
+
+        // A declined invitation, a finished event or other dates do not block.
+        $overlapping->memberships()->where('user_id', $person->id)->update(['status' => MembershipStatus::Declined]);
+        $this->assign($this->organizer, $person, CommitteeRoleKind::Secretary)->assertCreated();
+
+        $other = User::factory()->create();
+        $finished = $this->makeEvent(['name' => 'Natal Anak', 'starts_on' => '2026-12-24', 'ends_on' => '2026-12-24']);
+        $this->seat($other, $finished, CommitteeRoleKind::Treasurer);
+        $finished->forceFill(['status' => EventStatus::Completed])->save();
+        $this->assign($this->organizer, $other, CommitteeRoleKind::Treasurer)->assertCreated();
+
+        $neighbour = User::factory()->create();
+        $before = $this->makeEvent(['name' => 'Adven', 'starts_on' => '2026-12-20', 'ends_on' => '2026-12-23']);
+        $this->seat($neighbour, $before, CommitteeRoleKind::DivisionMember, $this->makeDivision($before));
+        $this->assign($this->organizer, $neighbour, CommitteeRoleKind::Deputy)->assertCreated();
+    }
+
     public function test_a_supervisor_cannot_also_run_the_committee_and_the_other_way_round(): void
     {
         $supervisor = User::factory()->create();

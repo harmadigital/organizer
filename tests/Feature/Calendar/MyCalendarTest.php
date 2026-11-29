@@ -110,8 +110,10 @@ class MyCalendarTest extends TestCase
 
     public function test_events_where_i_am_only_invited_declined_or_revoked_are_left_out(): void
     {
-        foreach ([MembershipStatus::Invited, MembershipStatus::Declined, MembershipStatus::Revoked] as $status) {
-            $event = $this->makeEvent(['name' => 'Event '.$status->value]);
+        foreach ([MembershipStatus::Invited, MembershipStatus::Declined, MembershipStatus::Revoked] as $index => $status) {
+            // Each on its own dates: one person serves on one committee at a time.
+            $day = '2027-0'.($index + 2).'-14';
+            $event = $this->makeEvent(['name' => 'Event '.$status->value, 'starts_on' => $day, 'ends_on' => $day]);
             $this->seat($this->person, $event, CommitteeRoleKind::DivisionMember, $this->makeDivision($event), accepted: false);
             $event->memberships()->where('user_id', $this->person->id)->update(['status' => $status]);
             $this->meetingOf($event, 'Rapat '.$status->value);
