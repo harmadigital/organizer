@@ -556,7 +556,6 @@ var WorkPage = (function () {
             $(form.elements.division_id).val('').trigger('change');
             $(form.elements.status).val('active').trigger('change');
             OrganizerSelect.reset(form.elements.pic_membership_id);
-            form.elements.sort_order.value = '0';
             showAdvanced(false);
         };
 
@@ -590,7 +589,7 @@ var WorkPage = (function () {
                 OrganizerHttp.request({ url: baseUrl + '/' + id + '/show' }).then(function (program) {
                     reset();
                     submitUrl = baseUrl + '/' + id + '/update';
-                    ['title', 'objective', 'output', 'indicator', 'sort_order'].forEach(function (name) {
+                    ['title', 'objective', 'output', 'indicator'].forEach(function (name) {
                         form.elements[name].value = program[name] === null ? '' : program[name];
                     });
                     $(form.elements.division_id).val(String(program.division_id)).trigger('change');

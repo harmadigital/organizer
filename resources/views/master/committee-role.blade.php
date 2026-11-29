@@ -40,23 +40,19 @@
         </div>
 
         <div class="row g-7 mb-7">
-            <div class="col-md-4 fv-row">
+            <div class="col-md-6 fv-row">
                 <label class="form-check form-switch form-check-custom form-check-solid">
                     <input class="form-check-input" type="checkbox" name="is_required_default" value="1">
                     <span class="form-check-label fw-semibold text-gray-800">Wajib ada</span>
                 </label>
                 <div class="fs-7 text-muted mt-2">Event baru tidak dapat diaktifkan sebelum jabatan ini terisi.</div>
             </div>
-            <div class="col-md-4 fv-row">
+            <div class="col-md-6 fv-row">
                 <label class="form-check form-switch form-check-custom form-check-solid">
                     <input class="form-check-input" type="checkbox" name="is_singleton_default" value="1">
                     <span class="form-check-label fw-semibold text-gray-800">Satu pemegang utama</span>
                 </label>
                 <div class="fs-7 text-muted mt-2">Hanya satu orang yang menjadi pemegang utama jabatan ini per event atau per seksi.</div>
-            </div>
-            <div class="col-md-4 fv-row">
-                <label class="fw-semibold fs-6 mb-2" for="master_sort_order">Urutan Tampil</label>
-                <input type="number" name="sort_order" id="master_sort_order" class="form-control form-control-solid" min="0" max="999" placeholder="0" inputmode="numeric">
             </div>
         </div>
 
@@ -69,7 +65,7 @@
             </div>
             <div class="fs-7 text-muted mb-5">Berlaku pada event tempat seseorang memegang jabatan ini. Dapat diubah kapan saja.</div>
             <div class="notice d-none bg-light-warning rounded border-warning border border-dashed p-4 mb-5" data-role-supervisor-notice>
-                <div class="fw-semibold text-gray-700 fs-7">Jabatan pengawas hanya dapat melihat data dan mencatat keputusan. Hak untuk mengubah pekerjaan panitia tidak dapat diberikan.</div>
+                <div class="fw-semibold text-gray-700 fs-7">Jabatan pengawas hanya dapat melihat data. Hak untuk mengubah pekerjaan panitia tidak dapat diberikan.</div>
             </div>
             @foreach ($abilityGroups as $group => $abilities)
                 <div class="border border-gray-300 rounded p-5 mb-4">

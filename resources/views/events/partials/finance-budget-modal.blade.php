@@ -1,6 +1,6 @@
 {{--
     Form pos anggaran / rincian. Nilai diisi langsung, atau dihitung dari jumlah × harga satuan.
-    Pos yang sudah punya rincian bernilai jumlah rinciannya, jadi kolom nilainya disembunyikan.
+    Nilai pos adalah batas anggarannya; rincian memecahnya. Kosong berarti mengikuti jumlah rincian.
 --}}
 <div class="modal fade" id="kt_modal_budget_item" tabindex="-1" aria-hidden="true" aria-labelledby="kt_modal_budget_item_title">
     <div class="modal-dialog modal-dialog-scrollable modal-lg">
@@ -51,7 +51,7 @@
                             <input type="text" name="amount" id="budget_amount" class="form-control form-control-lg form-control-solid" inputmode="numeric" placeholder="1.250.000" data-money-input>
                         </div>
                     </div>
-                    <div class="alert alert-light-primary d-none py-3 mb-6" data-budget-has-rincian>Nilai pos ini dihitung dari jumlah rinciannya.</div>
+                    <div class="alert alert-light-primary d-none py-3 mb-6" data-budget-has-rincian></div>
                     <div class="fv-row">
                         <label class="fw-semibold fs-6 mb-2" for="budget_notes">Catatan</label>
                         <textarea name="notes" id="budget_notes" class="form-control form-control-solid" rows="2" maxlength="2000" placeholder="Opsional, misalnya rencana vendor"></textarea>

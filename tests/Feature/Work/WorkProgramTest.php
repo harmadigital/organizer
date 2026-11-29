@@ -53,6 +53,21 @@ class WorkProgramTest extends TestCase
         ];
     }
 
+    public function test_a_new_program_goes_last_in_its_division_and_an_edited_one_keeps_its_place(): void
+    {
+        foreach (['Persiapan liturgi', 'Latihan paduan suara'] as $title) {
+            $this->actingAs($this->coordinator)->postJson(route('events.programs.insert', $this->event), $this->payload(['title' => $title]))->assertCreated();
+        }
+
+        $liturgi = $this->event->programs()->where('title', 'Persiapan liturgi')->sole();
+        $this->actingAs($this->coordinator)->postJson(route('events.programs.update', [$this->event, $liturgi]), $this->payload(['title' => 'Persiapan liturgi Natal']))->assertOk();
+
+        $this->assertSame(
+            ['Persiapan liturgi Natal' => 10, 'Latihan paduan suara' => 20],
+            $this->event->programs()->orderBy('sort_order')->pluck('sort_order', 'title')->all(),
+        );
+    }
+
     public function test_a_coordinator_creates_a_program_for_their_division_and_it_is_audited(): void
     {
         $this->actingAs($this->coordinator)->postJson(route('events.programs.insert', $this->event), $this->payload([

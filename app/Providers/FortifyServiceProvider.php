@@ -9,12 +9,15 @@ use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
 use App\Services\AppWorkspace;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\LogoutResponse;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -24,7 +27,34 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Signing in and out from the phone app (app=1 on its forms) stays in the app.
+        $this->app->instance(LoginResponse::class, new class implements LoginResponse
+        {
+            public function toResponse($request)
+            {
+                if ($request->wantsJson()) {
+                    return response()->json(['two_factor' => false]);
+                }
+
+                return $request->boolean('app')
+                    ? redirect()->intended(route('app.home'))
+                    : redirect()->intended(Fortify::redirects('login'));
+            }
+        });
+
+        $this->app->instance(LogoutResponse::class, new class implements LogoutResponse
+        {
+            public function toResponse($request)
+            {
+                if ($request->wantsJson()) {
+                    return new JsonResponse('', 204);
+                }
+
+                return $request->boolean('app')
+                    ? redirect()->route('login', ['app' => 1])
+                    : redirect(Fortify::redirects('logout', '/'));
+            }
+        });
     }
 
     /**
@@ -39,8 +69,8 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
         Fortify::authenticateUsing($this->authenticateActiveUser(...));
 
-        // Phones sign in on a screen in the style of the phone app.
-        Fortify::loginView(fn (Request $request) => view(AppWorkspace::isPhone($request) ? 'auth.login-mobile' : 'auth.login'));
+        // Phones, and anyone coming from the phone app (?app=1), sign in on the app's own screen.
+        Fortify::loginView(fn (Request $request) => view(AppWorkspace::isPhone($request) || $request->boolean('app') ? 'auth.login-mobile' : 'auth.login'));
 
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());

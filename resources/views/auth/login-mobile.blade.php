@@ -28,6 +28,7 @@
         <form id="kt_sign_in_form" class="app-auth-form" method="POST" action="{{ route('login') }}" data-login-form>
             @csrf
             <input type="hidden" name="g-recaptcha-response" id="recaptcha_token" />
+            <input type="hidden" name="app" value="1" />
 
             <h2>Masuk</h2>
 

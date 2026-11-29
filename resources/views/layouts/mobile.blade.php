@@ -28,6 +28,30 @@
     @include('mobile.partials.nav')
     @include('mobile.partials.sheets')
 
+    {{-- Kamera / Galeri / Dokumen: opened by any photo-picker button, above any open sheet --}}
+    <div class="app-chooser" data-chooser hidden>
+        <div class="app-chooser-backdrop" data-chooser-close></div>
+        <section class="app-chooser-panel" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
+            <div class="app-sheet-handle"></div>
+            <h2 class="app-sheet-title" id="chooser-title">Tambah foto</h2>
+            <div class="app-actions">
+                <button type="button" class="app-action" data-chooser-pick="camera">
+                    <span class="app-action-icon is-camera"><x-mobile.icon name="camera" /></span>
+                    <span class="app-action-text"><strong>Kamera</strong><small>Ambil foto sekarang</small></span>
+                </button>
+                <button type="button" class="app-action" data-chooser-pick="gallery">
+                    <span class="app-action-icon"><x-mobile.icon name="image" /></span>
+                    <span class="app-action-text"><strong>Galeri</strong><small>Pilih foto yang sudah ada</small></span>
+                </button>
+                <button type="button" class="app-action" data-chooser-pick="file">
+                    <span class="app-action-icon is-note"><x-mobile.icon name="file" /></span>
+                    <span class="app-action-text"><strong>Dokumen</strong><small>PDF atau file lain, maksimal 5 MB</small></span>
+                </button>
+            </div>
+            <button type="button" class="app-btn app-btn-ghost" data-chooser-close>Batal</button>
+        </section>
+    </div>
+
     <div class="app-toast" data-app-toast role="status" aria-live="polite"></div>
 
     <script src="{{ asset('assets/js/organizer/http.js') }}"></script>

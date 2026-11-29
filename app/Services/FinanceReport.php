@@ -15,8 +15,10 @@ use Illuminate\Support\Facades\DB;
  * Anggaran against realisasi and the buku kas: the only place budget and money are added up,
  * for the Keuangan tab and Laporan Kondisi.
  *
- * A pos with rincian is worth the sum of its rincian; an expense on a rincian also counts for
- * its pos. Expenses without a budget item are "di luar anggaran". All amounts are whole rupiah.
+ * A pos is the ceiling of its budget and its rincian split it up: the pos is worth its own
+ * amount, or the sum of its rincian when that is higher (shown as a warning) or when the pos has
+ * no amount of its own. What the rincian do not cover is "belum dirinci". An expense on a
+ * rincian also counts for its pos. Expenses without a budget item are "di luar anggaran". All amounts are whole rupiah.
  */
 class FinanceReport
 {
@@ -48,10 +50,17 @@ class FinanceReport
 
         $positions = $items->whereNull('parent_id')->map(function (BudgetItem $pos) use ($items, $spentOn): array {
             $rincian = $items->where('parent_id', $pos->id)->values()->map(fn (BudgetItem $item): array => $this->line($item, $item->amount, $spentOn[$item->id] ?? 0));
-            $planned = $rincian->isEmpty() ? $pos->amount : (int) $rincian->sum('planned');
+            $allocated = (int) $rincian->sum('planned');
+            $planned = $rincian->isEmpty() ? $pos->amount : max($pos->amount, $allocated);
             $spent = ($spentOn[$pos->id] ?? 0) + (int) $rincian->sum('spent');
 
-            return [...$this->line($pos, $planned, $spent), 'rincian' => $rincian->all(), 'division_id' => $pos->division_id];
+            return [
+                ...$this->line($pos, $planned, $spent),
+                'rincian' => $rincian->all(),
+                'division_id' => $pos->division_id,
+                'unallocated' => $rincian->isEmpty() ? 0 : max(0, $pos->amount - $allocated),
+                'over_allocated' => $rincian->isNotEmpty() && $pos->amount > 0 && $allocated > $pos->amount,
+            ];
         })->values();
 
         $divisions = collect([['id' => null, 'name' => self::CORE_TEAM]])

@@ -7,6 +7,7 @@ use App\Http\Requests\JsonFormRequest;
 use App\Http\Requests\Work\UploadTaskDocumentRequest;
 use App\Models\Event;
 use App\Models\FinanceTransaction;
+use App\Rules\UploadSize;
 use App\Services\FinanceAuthority;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -49,7 +50,7 @@ class SaveFinanceTransactionRequest extends JsonFormRequest
             'party' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'files' => ['nullable', 'array', 'max:'.UploadTaskDocumentRequest::MAX_FILES],
-            'files.*' => ['file', 'mimes:'.implode(',', UploadTaskDocumentRequest::ALLOWED_EXTENSIONS), 'max:'.UploadTaskDocumentRequest::MAX_KILOBYTES],
+            'files.*' => ['file', 'mimes:'.implode(',', UploadTaskDocumentRequest::ALLOWED_EXTENSIONS), new UploadSize],
         ];
     }
 
@@ -62,7 +63,6 @@ class SaveFinanceTransactionRequest extends JsonFormRequest
             'amount.min' => 'Jumlah harus lebih dari nol.',
             'files.max' => 'Maksimal '.UploadTaskDocumentRequest::MAX_FILES.' file sekali unggah.',
             'files.*.mimes' => 'Nota harus berupa foto (JPG/PNG/WEBP), PDF, atau dokumen Office.',
-            'files.*.max' => 'Ukuran setiap file paling besar 10 MB.',
         ];
     }
 

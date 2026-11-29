@@ -116,11 +116,11 @@ class TaskEvidenceTest extends TestCase
         unlink($path);
     }
 
-    public function test_a_file_over_ten_megabytes_is_refused(): void
+    public function test_a_document_over_five_megabytes_is_refused(): void
     {
-        $this->upload($this->worker, UploadedFile::fake()->create('besar.pdf', 10241, 'application/pdf'))
+        $this->upload($this->worker, UploadedFile::fake()->create('besar.pdf', 5121, 'application/pdf'))
             ->assertStatus(422)
-            ->assertJsonPath('errors', ['files.0' => ['Ukuran setiap file maksimal 10 MB.']]);
+            ->assertJsonPath('errors', ['files.0' => ['Dokumen "besar.pdf" lebih dari 5 MB. Kecilkan dulu atau bagi menjadi beberapa file.']]);
 
         $this->assertSame([], Storage::disk('local')->allFiles());
     }

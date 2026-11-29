@@ -114,6 +114,7 @@ class FinanceController extends Controller
             'amount' => $budgetItem->amount,
             'notes' => $budgetItem->notes,
             'has_rincian' => $budgetItem->children()->exists(),
+            'rincian_total' => (int) $budgetItem->children()->sum('amount'),
         ]);
     }
 

@@ -45,6 +45,10 @@ class SaveCommitteeRole
             }
 
             $role->fill($attributes);
+
+            if ($isNew && ! isset($attributes['sort_order'])) {
+                $role->sort_order = (int) CommitteeRole::query()->where('organization_id', $role->organization_id)->max('sort_order') + 10;
+            }
             $this->guardSeparationOfDuties($role, $abilities);
 
             $changedAttributes = $role->getDirty();

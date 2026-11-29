@@ -94,16 +94,7 @@
             <p class="app-sheet-sub">Tersimpan di Media &amp; Dokumen event.</p>
             <form action="{{ $shell['photo_form']['url'] }}" data-app-form data-success="Foto tersimpan." novalidate>
                 <input type="hidden" name="kind" value="file" />
-                <div class="app-pick">
-                    <label class="app-pick-btn">
-                        <x-mobile.icon name="camera" /><span>Ambil foto</span>
-                        <input type="file" name="files[]" accept="image/*" capture="environment" data-photo-input hidden />
-                    </label>
-                    <label class="app-pick-btn">
-                        <x-mobile.icon name="image" /><span>Dari galeri</span>
-                        <input type="file" name="files[]" accept="image/*" multiple data-photo-input hidden />
-                    </label>
-                </div>
+                @include('mobile.partials.photo-picker', ['label' => 'Tambah foto'])
                 <div class="app-thumbs" data-photo-preview></div>
                 <em data-error-for="files"></em>
                 <label class="app-field">
@@ -203,6 +194,36 @@
     <button type="button" class="app-btn" data-sheet-close>Mengerti</button>
 </section>
 
+{{-- Pasang ulang di Android: the icon is gone or the app does not open --}}
+<section class="app-sheet" id="sheet-reinstall-android" role="dialog" aria-modal="true" aria-labelledby="sheet-reinstall-android-title" hidden>
+    <div class="app-sheet-handle"></div>
+    <h2 class="app-sheet-title" id="sheet-reinstall-android-title">Pasang ulang di Android</h2>
+    <p class="app-sheet-sub">Untuk ikon yang hilang atau aplikasi yang tidak mau terbuka.</p>
+    <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Cek dulu daftar semua aplikasi: geser layar utama ke atas lalu cari <b>Organizer</b>. Di Android baru, ikon kadang hanya masuk ke sana. Tekan lama ikonnya lalu seret ke layar utama.</span></p>
+    <ol class="app-steps">
+        <li><span class="app-step-no">1</span><div><strong>Copot Organizer yang lama</strong><small>Tekan lama ikon Organizer, pilih <b>Copot</b> atau <b>Uninstal</b>. Atau lewat Setelan → Aplikasi → Organizer → Copot. Tidak ada ikonnya? Lewati langkah ini.</small></div></li>
+        <li><span class="app-step-no">2</span><div><strong>Buka lagi alamat Organizer di Chrome</strong><small>Masuk seperti biasa, lalu buka menu <b>Akun</b>.</small></div></li>
+        <li><span class="app-step-no">3</span><div><strong>Ketuk "Pasang sekarang"</strong><small>Kalau tombolnya belum muncul, ketuk menu <b>⋮</b> Chrome lalu <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</small></div></li>
+    </ol>
+    <p class="app-muted-line">Data Anda tetap aman: semua tersimpan di server, bukan di HP.</p>
+    <button type="button" class="app-btn" data-sheet-close>Mengerti</button>
+</section>
+
+{{-- Pasang ulang di iPhone --}}
+<section class="app-sheet" id="sheet-reinstall-ios" role="dialog" aria-modal="true" aria-labelledby="sheet-reinstall-ios-title" hidden>
+    <div class="app-sheet-handle"></div>
+    <h2 class="app-sheet-title" id="sheet-reinstall-ios-title">Pasang ulang di iPhone</h2>
+    <p class="app-sheet-sub">Untuk ikon yang hilang atau aplikasi yang tidak mau terbuka.</p>
+    <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Cek dulu Perpustakaan Aplikasi: geser layar utama ke kiri sampai habis, lalu cari <b>Organizer</b>.</span></p>
+    <ol class="app-steps">
+        <li><span class="app-step-no">1</span><div><strong>Hapus ikon yang lama</strong><small>Tekan lama ikon Organizer, pilih <b>Hapus Aplikasi</b> lalu <b>Hapus</b>. Tidak ada ikonnya? Lewati langkah ini.</small></div></li>
+        <li><span class="app-step-no">2</span><div><strong>Buka alamat Organizer di Safari</strong><small>Bukan dari dalam WhatsApp atau Instagram.</small></div></li>
+        <li><span class="app-step-no">3</span><div><strong>Pasang lagi</strong><small>Ketuk <b>Bagikan</b>, pilih <b>Tambahkan ke Layar Utama</b>, lalu <b>Tambah</b>.</small></div></li>
+    </ol>
+    <p class="app-muted-line">Data Anda tetap aman: semua tersimpan di server, bukan di HP.</p>
+    <button type="button" class="app-btn" data-sheet-open="install-ios">Lihat cara pasang bergambar</button>
+</section>
+
 {{-- Tandai selesai: filled from the button that opened it --}}
 <section class="app-sheet" id="sheet-complete" role="dialog" aria-modal="true" aria-labelledby="sheet-complete-title" hidden>
     <div class="app-sheet-handle"></div>
@@ -214,16 +235,7 @@
             <textarea name="result" rows="3" maxlength="5000" required placeholder="Contoh: Pemusik sudah konfirmasi hadir jam 17.00."></textarea>
             <em data-error-for="result"></em>
         </label>
-        <div class="app-pick">
-            <label class="app-pick-btn">
-                <x-mobile.icon name="camera" /><span>Foto bukti</span>
-                <input type="file" name="files[]" accept="image/*" capture="environment" data-photo-input hidden />
-            </label>
-            <label class="app-pick-btn">
-                <x-mobile.icon name="file" /><span>Pilih file</span>
-                <input type="file" name="files[]" multiple data-photo-input hidden />
-            </label>
-        </div>
+        @include('mobile.partials.photo-picker', ['label' => 'Foto bukti', 'documents' => true, 'documentAccept' => '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv'])
         <div class="app-thumbs" data-photo-preview></div>
         <em data-error-for="files"></em>
         <button type="submit" class="app-btn app-btn-success">Selesai</button>

@@ -38,7 +38,7 @@ class CommitteeRoleController extends MasterRecordController
     {
         $query = CommitteeRole::query()
             ->forOrganization($this->organization->id())
-            ->withCount('abilities');
+            ->withCount(['abilities' => fn ($abilities) => $abilities->whereIn('ability', array_column(EventAbility::inUse(), 'value'))]);
 
         if (! $request->has('order')) {
             $query->orderBy('sort_order')->orderBy('name');

@@ -24,8 +24,28 @@
         </section>
     @endif
 
+    {{-- Install status of this phone, checked in the browser by app.js --}}
     <section class="app-section">
-        <h3 class="app-section-title">Aplikasi</h3>
+        <h3 class="app-section-title">Aplikasi di HP ini</h3>
+        <div class="app-card app-install-card" data-install-card>
+            <div class="app-install-card-head">
+                <img src="{{ asset('assets/media/pwa/icon-192.png') }}" alt="" />
+                <div>
+                    <strong>Organizer</strong>
+                    <span class="app-chip" data-install-chip>Memeriksa…</span>
+                </div>
+            </div>
+            <p data-install-detail>Memeriksa status pemasangan di HP ini…</p>
+            <div class="app-install-card-actions">
+                <button type="button" class="app-btn app-btn-sm" data-install-now hidden>Pasang sekarang</button>
+                <button type="button" class="app-btn app-btn-sm app-btn-soft" data-install-how data-sheet-open="install-android" hidden>Cara pasang</button>
+                <button type="button" class="app-btn app-btn-sm app-btn-soft" data-install-reinstall data-sheet-open="reinstall-android" hidden>Pasang ulang</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="app-section">
+        <h3 class="app-section-title">Lainnya</h3>
         <div class="app-card app-list">
             @if (count($shell['events']) > 1)
                 <button type="button" class="app-row" data-sheet-open="events">
@@ -34,10 +54,6 @@
                     <x-mobile.icon name="chevron-right" class="app-icon app-icon-sm" />
                 </button>
             @endif
-            <button type="button" class="app-row" data-install-row hidden>
-                <span class="app-row-icon"><x-mobile.icon name="phone" /></span>
-                <span class="app-row-body"><strong>Pasang di layar utama</strong><small>Buka Organizer seperti aplikasi</small></span>
-            </button>
             <a href="{{ route('app.web') }}" class="app-row">
                 <span class="app-row-icon"><x-mobile.icon name="laptop" /></span>
                 <span class="app-row-body"><strong>Buka versi web</strong><small>Fitur lengkap; paling nyaman di laptop atau komputer</small></span>
@@ -48,6 +64,7 @@
 
     <form method="POST" action="{{ route('logout') }}" data-app-logout>
         @csrf
+        <input type="hidden" name="app" value="1" />
         <button type="submit" class="app-btn app-btn-danger-soft"><x-mobile.icon name="logout" /> Keluar</button>
     </form>
     <p class="app-muted-line app-center">Saat keluar, data aplikasi di HP ini ikut dibersihkan.</p>

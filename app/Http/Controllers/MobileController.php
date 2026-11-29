@@ -159,7 +159,9 @@ class MobileController extends Controller
     }
 
     /**
-     * Marks the notice read and opens its app screen when there is one, otherwise the web page.
+     * Marks the notice read and opens its screen in the app: the task or meeting, the meeting
+     * list for a cancelled meeting, otherwise Beranda (where invitations are answered). The app
+     * never sends people to the web pages.
      */
     public function openNotice(Request $request, string $notification): RedirectResponse
     {
@@ -173,7 +175,11 @@ class MobileController extends Controller
             return redirect()->to($url.(str_ends_with($path, '#komentar') ? '#komentar' : ''));
         }
 
-        return preg_match('#^/(?![/\\\\])#', $path) === 1 ? redirect()->to($path) : redirect()->route('app.notifications');
+        if (preg_match('#/events/(\d+)/meetings(?:$|[\#?])#', $path, $match) === 1) {
+            return redirect()->route('app.events.meetings', (int) $match[1]);
+        }
+
+        return redirect()->route('app.home');
     }
 
     public function account(Request $request, EventAccess $access): View

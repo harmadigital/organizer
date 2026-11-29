@@ -42,6 +42,9 @@
                                     @if ($item->calculationLabel() || $item->notes)
                                         <div @class(['text-muted fs-8', 'ps-5' => ! $isPos])>{{ collect([$item->calculationLabel(), $item->notes])->filter()->implode(' · ') }}</div>
                                     @endif
+                                    @if ($isPos && $pos['over_allocated'])
+                                        <div class="text-danger fs-8 fw-semibold">Rincian {{ $money(collect($pos['rincian'])->sum('planned')) }} melebihi nilai pos {{ $money($item->amount) }}</div>
+                                    @endif
                                 </td>
                                 <td @class(['text-end ui-ledger-money', 'fw-bold' => $isPos])>{{ $money($line['planned']) }}</td>
                                 <td @class(['text-end ui-ledger-money', 'fw-bold' => $isPos])>{{ $line['spent'] > 0 ? $money($line['spent']) : '-' }}</td>
@@ -65,6 +68,18 @@
                                 @endif
                             </tr>
                         @endforeach
+                        @if ($pos['unallocated'] > 0)
+                            <tr>
+                                <td></td>
+                                <td><div class="text-muted ps-5 fst-italic">Belum dirinci</div></td>
+                                <td class="text-end ui-ledger-money text-muted">{{ $money($pos['unallocated']) }}</td>
+                                <td class="text-end ui-ledger-money text-muted">-</td>
+                                <td class="text-end ui-ledger-money text-muted">-</td>
+                                @if ($canManage)
+                                    <td></td>
+                                @endif
+                            </tr>
+                        @endif
                     @endforeach
                     @if ($division['unbudgeted'] > 0)
                         <tr>

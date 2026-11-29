@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\CommitteeRoleKind;
 use App\Enums\EventStatus;
 use App\Enums\MembershipStatus;
 use App\Models\Division;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
  *
  * The app shows one event at a time, chosen from the running events where the person serves
  * and remembered in the session. Beyond the tasks everyone has, each role gets its own
- * corner: Kas for whoever keeps the money, Seksi Saya for each division the person serves in
+ * corner: Kas for the Bendahara, Seksi Saya for each division the person serves in
  * and Laporan for the core team and the supervisors. Rapat is for reading only, for everyone:
  * attendance, minutes, decisions and follow-ups are entered on the desktop web. Every check is
  * the same one the web uses.
@@ -196,7 +197,7 @@ class AppWorkspace
     public function features(User $user, Event $event): array
     {
         return [
-            'cash' => $this->finance->canManage($user, $event)
+            'cash' => $this->keepsCash($user, $event)
                 ? ['url' => route('app.events.cash', $event), 'can_manage' => true]
                 : null,
             'meetings' => $this->meetings->canView($user, $event)
@@ -225,7 +226,7 @@ class AppWorkspace
     {
         $actions = [];
 
-        if ($this->finance->canManage($user, $event)) {
+        if ($this->keepsCash($user, $event)) {
             $actions[] = $this->action('expense', 'Catat pengeluaran', 'Uang keluar, sekalian foto nota', 'out', route('app.events.cash', [$event, 'catat' => 'keluar']));
             $actions[] = $this->action('income', 'Catat dana masuk', 'Persembahan, donasi, sponsor', 'in', route('app.events.cash', [$event, 'catat' => 'masuk']));
         }
@@ -241,6 +242,16 @@ class AppWorkspace
         $actions[] = $this->action('complete', 'Selesaikan tugas', 'Tandai tugas Anda yang sudah beres', 'check', route('app.tasks'));
 
         return $actions;
+    }
+
+    /**
+     * In the phone app the Kas corner and its forms belong to the Bendahara alone. The rest of
+     * the core team may still keep the money on the web (FinanceAuthority).
+     */
+    public function keepsCash(User $user, Event $event): bool
+    {
+        return $this->finance->canManage($user, $event)
+            && $this->access->for($user, $event)->holdsKind(CommitteeRoleKind::Treasurer);
     }
 
     /**

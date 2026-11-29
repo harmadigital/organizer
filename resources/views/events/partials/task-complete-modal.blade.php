@@ -20,7 +20,7 @@
                         <label class="fw-semibold fs-6 mb-2" for="complete_files">Foto / Dokumen</label>
                         <input type="file" name="files[]" id="complete_files" class="form-control form-control-solid" multiple
                             accept="{{ collect(\App\Http\Requests\Work\UploadTaskDocumentRequest::ALLOWED_EXTENSIONS)->map(fn ($extension) => '.'.$extension)->implode(',') }}">
-                        <div class="fs-7 text-muted mt-2">Boleh lebih dari satu: foto (JPG/PNG/WEBP), PDF, dokumen Office, TXT, atau CSV. Maksimal {{ \App\Http\Requests\Work\UploadTaskDocumentRequest::MAX_FILES }} file, masing-masing 10 MB.</div>
+                        <div class="fs-7 text-muted mt-2">Boleh lebih dari satu: foto (JPG/PNG/WEBP), PDF, dokumen Office, TXT, atau CSV. Maksimal {{ \App\Http\Requests\Work\UploadTaskDocumentRequest::MAX_FILES }} file. {{ \App\Rules\UploadSize::hint() }}.</div>
                         <ul class="list-unstyled fs-7 text-gray-700 mt-3 mb-0" data-complete-file-list></ul>
                     </div>
                 </div>

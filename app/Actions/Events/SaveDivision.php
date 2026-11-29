@@ -27,6 +27,10 @@ class SaveDivision
             $division->event_id = $event->getKey();
             $division->fill($attributes);
 
+            if ($isNew && ! isset($attributes['sort_order'])) {
+                $division->sort_order = (int) $event->divisions()->where('parent_id', $division->parent_id)->max('sort_order') + 10;
+            }
+
             $changed = $division->getDirty();
 
             if (! $isNew && $changed === []) {

@@ -137,7 +137,7 @@
                                 <label class="required fw-semibold fs-6 mb-2" for="library_files">File</label>
                                 <input type="file" name="files[]" id="library_files" class="form-control form-control-solid" multiple
                                     accept="{{ collect(\App\Http\Requests\Library\AddLibraryItemRequest::ALLOWED_EXTENSIONS)->map(fn ($extension) => '.'.$extension)->implode(',') }}">
-                                <div class="fs-7 text-muted mt-2">Boleh beberapa file sekaligus (maksimal {{ \App\Http\Requests\Library\AddLibraryItemRequest::MAX_FILES }}), masing-masing maksimal 10 MB. Semua file memakai judul di atas.</div>
+                                <div class="fs-7 text-muted mt-2">Boleh beberapa file sekaligus (maksimal {{ \App\Http\Requests\Library\AddLibraryItemRequest::MAX_FILES }}). {{ \App\Rules\UploadSize::hint() }}. Semua file memakai judul di atas.</div>
                             </div>
                             <div class="fv-row d-none" data-library-url-row>
                                 <label class="required fw-semibold fs-6 mb-2" for="library_url">Link</label>

@@ -86,7 +86,11 @@ class SaveWorkProgramRequest extends JsonFormRequest
     public function programAttributes(): array
     {
         $attributes = $this->validated();
-        $attributes['sort_order'] ??= 0;
+
+        // No order given (the form has none): a new one goes last, an existing one keeps its place.
+        if (! isset($attributes['sort_order'])) {
+            unset($attributes['sort_order']);
+        }
 
         return $attributes;
     }

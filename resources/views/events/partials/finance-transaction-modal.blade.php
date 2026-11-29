@@ -64,7 +64,7 @@
                         <label class="fw-semibold fs-6 mb-2" for="transaction_files" data-files-label>Foto nota</label>
                         <input type="file" name="files[]" id="transaction_files" class="form-control form-control-solid" multiple
                             accept="{{ collect($allowedExtensions)->map(fn ($extension) => '.'.$extension)->implode(',') }}">
-                        <div class="fs-7 text-muted mt-2">Foto (JPG/PNG/WEBP) atau PDF, boleh lebih dari satu, maksimal {{ $maxFiles }} file @ 10 MB.</div>
+                        <div class="fs-7 text-muted mt-2">Foto (JPG/PNG/WEBP) atau PDF, boleh lebih dari satu, maksimal {{ $maxFiles }} file. {{ \App\Rules\UploadSize::hint() }}.</div>
                         <div class="mt-4 d-none" data-existing-receipts>
                             <div class="fw-semibold fs-7 text-gray-700 mb-2">Sudah terlampir (file baru akan ditambahkan)</div>
                             <ul class="list-unstyled mb-0 ui-receipt-list" data-existing-receipt-list></ul>

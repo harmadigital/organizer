@@ -15,8 +15,11 @@ var OrganizerApp = (function () {
     var current = null;
     var toastTimer = null;
 
-    var MAX_PHOTO_SIDE = 1600;
-    var COMPRESS_FROM_BYTES = 400 * 1024;
+    // Same as the server (PhotoCompressor): longest side 1920 px, quality 80%. Compressing on
+    // the phone first also makes the upload itself small and quick.
+    var MAX_PHOTO_SIDE = 1920;
+    var PHOTO_QUALITY = 0.8;
+    var COMPRESS_FROM_BYTES = 200 * 1024;
 
     // ---- Pesan singkat --------------------------------------------------------------
     var toast = function (message, isError) {
@@ -36,6 +39,8 @@ var OrganizerApp = (function () {
     // ---- Bottom sheet ---------------------------------------------------------------
     var hide = function (sheet) {
         sheet.classList.remove('is-open');
+        sheet.style.bottom = '';
+        sheet.style.maxHeight = '';
         setTimeout(function () {
             if (!sheet.classList.contains('is-open')) {
                 sheet.hidden = true;
@@ -70,8 +75,30 @@ var OrganizerApp = (function () {
         });
 
         current = sheet;
+        fitSheet();
         sheet.dispatchEvent(new CustomEvent('app:sheet-open', { detail: { trigger: trigger || null } }));
     };
+
+    /**
+     * Keep the open sheet inside what is really visible: browser bars and the keyboard take
+     * part of the screen, and a sheet sized to the full screen could not be scrolled to its end.
+     */
+    var fitSheet = function () {
+        var viewport = window.visualViewport;
+
+        if (!current || !viewport) {
+            return;
+        }
+
+        var hiddenBelow = Math.max(0, window.innerHeight - (viewport.height + viewport.offsetTop));
+        current.style.bottom = hiddenBelow + 'px';
+        current.style.maxHeight = Math.max(240, viewport.height - 16) + 'px';
+    };
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitSheet);
+        window.visualViewport.addEventListener('scroll', fitSheet);
+    }
 
     var closeNow = function () {
         if (!current) {
@@ -222,6 +249,12 @@ var OrganizerApp = (function () {
                 thumb.appendChild(label);
             }
 
+            var remove = document.createElement('i');
+            remove.className = 'app-thumb-remove';
+            remove.setAttribute('aria-hidden', 'true');
+            remove.textContent = '×';
+            thumb.appendChild(remove);
+
             box.appendChild(thumb);
         });
     };
@@ -268,7 +301,7 @@ var OrganizerApp = (function () {
                     resolve(blob && blob.size < file.size
                         ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
                         : file);
-                }, 'image/jpeg', 0.82);
+                }, 'image/jpeg', PHOTO_QUALITY);
             });
         }).catch(function () {
             return file;
@@ -287,6 +320,55 @@ var OrganizerApp = (function () {
             return data;
         });
     };
+
+    // ---- Pilih sumber foto: Kamera, Galeri, atau Dokumen -------------------------------
+    var chooser = document.querySelector('[data-chooser]');
+    var activePicker = null;
+
+    var closeChooser = function () {
+        chooser.classList.remove('is-open');
+        setTimeout(function () {
+            if (!chooser.classList.contains('is-open')) {
+                chooser.hidden = true;
+            }
+        }, 220);
+    };
+
+    if (chooser) {
+        document.addEventListener('click', function (event) {
+            var opener = event.target.closest('[data-picker-open]');
+
+            if (opener) {
+                activePicker = opener.closest('[data-picker]');
+                chooser.querySelector('[data-chooser-pick="file"]').hidden = !opener.hasAttribute('data-picker-documents');
+                chooser.querySelector('#chooser-title').textContent = opener.hasAttribute('data-picker-documents') ? 'Tambah foto atau dokumen' : 'Tambah foto';
+                chooser.hidden = false;
+                requestAnimationFrame(function () {
+                    chooser.classList.add('is-open');
+                });
+
+                return;
+            }
+
+            var pick = event.target.closest('[data-chooser-pick]');
+
+            if (pick && activePicker) {
+                var input = activePicker.querySelector('[data-picker-source="' + pick.dataset.chooserPick + '"]');
+                closeChooser();
+
+                // Harus langsung di dalam ketukan, kalau tidak browser HP menolak membuka kamera/galeri.
+                if (input) {
+                    input.click();
+                }
+
+                return;
+            }
+
+            if (event.target.closest('[data-chooser-close]')) {
+                closeChooser();
+            }
+        });
+    }
 
     // ---- Form yang disimpan tanpa pindah halaman -----------------------------------------
     var setBusy = function (button, isBusy) {
@@ -532,64 +614,110 @@ var OrganizerApp = (function () {
     // ---- Pasang di layar utama ---------------------------------------------------------
     // Android (Chrome): tombol Pasang memunculkan dialog pemasangan, lalu bilah progres sampai
     // aplikasinya terpasang. iPhone: Safari tidak punya tombol pasang, jadi tampil panduannya.
+    // Di Akun ada kartu status: sedang dibuka sebagai aplikasi, belum terpasang, sudah terpasang
+    // (Chrome Android bisa memeriksanya), atau belum bisa dipastikan, dengan Pasang ulang.
     (function () {
         var banner = document.querySelector('[data-install-banner]');
-        var installRow = document.querySelector('[data-install-row]');
+        var card = document.querySelector('[data-install-card]');
         var userAgent = navigator.userAgent;
         var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         var isIos = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         var isAndroid = /Android/i.test(userAgent);
+        var DISMISS_KEY = 'organizer.install.dismissed-at';
+        var DISMISS_DAYS = 7;
         var deferred = null;
-        var dismissed = false;
         var installing = false;
         var ticker = null;
         var safetyTimer = null;
+        var settled = false;
 
-        if (isStandalone || (!banner && !installRow)) {
+        var part = function (root, selector) {
+            return root ? root.querySelector(selector) : null;
+        };
+        var installButton = part(banner, '[data-install-button]');
+        var guideButton = part(banner, '[data-install-guide]');
+        var dismissButton = part(banner, '[data-install-dismiss]');
+
+        // Banner yang ditutup muncul lagi setelah seminggu, supaya tidak hilang selamanya.
+        var dismissed = (function () {
+            try {
+                var at = Number(window.localStorage.getItem(DISMISS_KEY) || 0);
+
+                return at > 0 && Date.now() - at < DISMISS_DAYS * 86400000;
+            } catch (error) {
+                return false;
+            }
+        })();
+
+        var guideSheet = isIos ? 'install-ios' : 'install-android';
+        var reinstallSheet = isIos ? 'reinstall-ios' : 'reinstall-android';
+
+        // ---- Kartu status di Akun --------------------------------------------------------
+        var setStatus = function (state) {
+            if (!card) {
+                return;
+            }
+
+            var states = {
+                app: ['is-success', 'Terpasang', 'Anda sedang membuka Organizer sebagai aplikasi. Kalau ikonnya tidak terlihat di layar utama, lihat Pasang ulang.', ['reinstall']],
+                installed: ['is-success', 'Sudah terpasang', 'Organizer sudah terpasang di HP ini, tetapi halaman ini dibuka dari browser. Cari ikon Organizer di layar utama atau di daftar semua aplikasi. Kalau tidak ada, pasang ulang.', ['reinstall']],
+                ready: ['is-warning', 'Belum terpasang', 'Pasang Organizer supaya bisa dibuka langsung dari layar utama, seperti aplikasi.', ['install']],
+                installing: ['is-info', 'Memasang…', 'Ikuti petunjuk dari browser. Ikon Organizer akan muncul di layar utama.', []],
+                unknown: ['', 'Belum bisa dipastikan', isIos
+                    ? 'Di iPhone, Safari tidak bisa memeriksa apakah Organizer sudah terpasang. Kalau ikonnya tidak ada di layar utama, pasang dengan panduan di bawah. Pernah dipasang tapi ikonnya hilang? Pasang ulang.'
+                    : 'Browser ini tidak memberi tahu status pemasangan. Kalau ikon Organizer tidak ada di HP, pasang lewat panduan. Pernah dipasang tapi ikonnya hilang? Pasang ulang.', ['guide', 'reinstall']],
+                insecure: ['is-danger', 'Tidak bisa dipasang', 'Pemasangan aplikasi butuh alamat https. Buka Organizer lewat alamat resminya.', []],
+                desktop: ['', 'Hanya untuk HP', 'Pemasangan aplikasi tersedia saat Organizer dibuka dari HP.', []],
+            };
+            var config = states[state];
+            var chip = card.querySelector('[data-install-chip]');
+
+            chip.className = 'app-chip ' + config[0];
+            chip.textContent = config[1];
+            card.querySelector('[data-install-detail]').textContent = config[2];
+            card.querySelector('[data-install-now]').hidden = config[3].indexOf('install') === -1;
+            card.querySelector('[data-install-how]').hidden = config[3].indexOf('guide') === -1;
+            card.querySelector('[data-install-how]').dataset.sheetOpen = guideSheet;
+            card.querySelector('[data-install-reinstall]').hidden = config[3].indexOf('reinstall') === -1;
+            card.querySelector('[data-install-reinstall]').dataset.sheetOpen = reinstallSheet;
+        };
+
+        var showBanner = function (withInstallButton) {
+            if (!banner || dismissed) {
+                return;
+            }
+
+            banner.hidden = false;
+
+            if (installButton) {
+                installButton.hidden = !withInstallButton;
+            }
+
+            if (guideButton) {
+                guideButton.hidden = withInstallButton;
+                guideButton.dataset.sheetOpen = guideSheet;
+            }
+        };
+
+        if (isStandalone) {
+            setStatus('app');
+
             return;
         }
 
-        var part = function (selector) {
-            return banner ? banner.querySelector(selector) : null;
-        };
-        var installButton = part('[data-install-button]');
-        var guideButton = part('[data-install-guide]');
-        var dismissButton = part('[data-install-dismiss]');
+        if (!window.isSecureContext) {
+            setStatus('insecure');
 
-        try {
-            dismissed = window.localStorage.getItem('organizer.install.dismissed') === '1';
-        } catch (error) {
-            dismissed = false;
+            return;
         }
 
-        var reveal = function () {
-            if (banner && !dismissed) {
-                banner.hidden = false;
-            }
+        if (!isIos && !isAndroid) {
+            setStatus('desktop');
 
-            if (installRow) {
-                installRow.hidden = false;
-            }
-        };
+            return;
+        }
 
-        var offerGuide = function (sheetName) {
-            [guideButton, installRow].forEach(function (element) {
-                if (element) {
-                    element.dataset.sheetOpen = sheetName;
-                }
-            });
-
-            if (guideButton) {
-                guideButton.hidden = false;
-            }
-
-            if (installButton) {
-                installButton.hidden = true;
-            }
-
-            reveal();
-        };
-
+        // Panduan iPhone menyesuaikan Safari, Chrome, atau aplikasi lain (Instagram, dll.).
         if (isIos) {
             var guide = document.getElementById('sheet-install-ios');
             var otherBrowser = /CriOS|FxiOS|EdgiOS/i.test(userAgent);
@@ -600,36 +728,37 @@ var OrganizerApp = (function () {
                 guide.querySelector('[data-guide-safari]').hidden = otherBrowser;
             }
 
-            offerGuide('install-ios');
+            setStatus('unknown');
+            showBanner(false);
+            settled = true;
         }
 
-        // Browser Android tanpa pemasangan langsung (mis. bukan Chrome): tampilkan panduan menu.
+        // Chrome Android: apakah Organizer sudah terpasang (manifest: related_applications).
+        if (isAndroid && navigator.getInstalledRelatedApps) {
+            navigator.getInstalledRelatedApps().then(function (apps) {
+                if (apps.length > 0 && !deferred && !installing) {
+                    settled = true;
+                    setStatus('installed');
+                }
+            }).catch(function () {});
+        }
+
+        // Tanpa dialog pemasangan dan tanpa info terpasang: tampilkan panduan.
         var noPromptTimer = isAndroid ? setTimeout(function () {
-            if (!deferred && !installing) {
-                offerGuide('install-android');
+            if (!deferred && !installing && !settled) {
+                settled = true;
+                setStatus('unknown');
+                showBanner(false);
             }
         }, 3500) : null;
 
         window.addEventListener('beforeinstallprompt', function (event) {
             event.preventDefault();
             deferred = event;
+            settled = true;
             clearTimeout(noPromptTimer);
-
-            [guideButton, installRow].forEach(function (element) {
-                if (element) {
-                    delete element.dataset.sheetOpen;
-                }
-            });
-
-            if (guideButton) {
-                guideButton.hidden = true;
-            }
-
-            if (installButton) {
-                installButton.hidden = false;
-            }
-
-            reveal();
+            setStatus('ready');
+            showBanner(true);
         });
 
         var setProgress = function (percent, text) {
@@ -637,19 +766,16 @@ var OrganizerApp = (function () {
                 return;
             }
 
-            part('[data-install-progress]').hidden = false;
-            part('[data-install-bar]').style.width = percent + '%';
-            part('[data-install-status]').textContent = text;
+            part(banner, '[data-install-progress]').hidden = false;
+            part(banner, '[data-install-bar]').style.width = percent + '%';
+            part(banner, '[data-install-status]').textContent = text;
         };
 
         var finish = function () {
             clearInterval(ticker);
             clearTimeout(safetyTimer);
             installing = false;
-
-            if (installRow) {
-                installRow.hidden = true;
-            }
+            setStatus('installed');
 
             if (!banner) {
                 toast('Organizer terpasang di layar utama.');
@@ -659,8 +785,8 @@ var OrganizerApp = (function () {
 
             banner.hidden = false;
             banner.classList.add('is-done');
-            part('[data-install-heading]').textContent = 'Organizer sudah terpasang';
-            part('[data-install-hint]').hidden = true;
+            part(banner, '[data-install-heading]').textContent = 'Organizer sudah terpasang';
+            part(banner, '[data-install-hint]').hidden = true;
             setProgress(100, 'Buka Organizer dari ikon di layar utama HP Anda.');
 
             if (dismissButton) {
@@ -673,9 +799,11 @@ var OrganizerApp = (function () {
         var startProgress = function () {
             var percent = 6;
             installing = true;
+            setStatus('installing');
 
             if (!banner) {
                 toast('Memasang Organizer…');
+                safetyTimer = setTimeout(finish, 20000);
 
                 return;
             }
@@ -683,8 +811,8 @@ var OrganizerApp = (function () {
             banner.hidden = false;
             installButton.hidden = true;
             dismissButton.hidden = true;
-            part('[data-install-heading]').textContent = 'Memasang Organizer…';
-            part('[data-install-hint]').hidden = true;
+            part(banner, '[data-install-heading]').textContent = 'Memasang Organizer…';
+            part(banner, '[data-install-hint]').hidden = true;
             setProgress(percent, 'Memasang… jangan tutup halaman ini.');
 
             ticker = setInterval(function () {
@@ -714,6 +842,7 @@ var OrganizerApp = (function () {
                     installButton.hidden = true;
                 }
 
+                setStatus('unknown');
                 toast('Pemasangan dibatalkan. Bisa dipasang lagi dari menu Akun.');
             });
         };
@@ -722,8 +851,8 @@ var OrganizerApp = (function () {
             installButton.addEventListener('click', install);
         }
 
-        if (installRow) {
-            installRow.addEventListener('click', install);
+        if (card) {
+            card.querySelector('[data-install-now]').addEventListener('click', install);
         }
 
         window.addEventListener('appinstalled', finish);
@@ -733,7 +862,7 @@ var OrganizerApp = (function () {
                 banner.hidden = true;
 
                 try {
-                    window.localStorage.setItem('organizer.install.dismissed', '1');
+                    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
                 } catch (error) {
                     // Tanpa penyimpanan, banner muncul lagi di kunjungan berikutnya.
                 }

@@ -105,13 +105,40 @@ enum EventAbility: string
     }
 
     /**
+     * Whether something in the application checks this ability. The others belong to features
+     * that were dropped (coordination, issues, announcements) or not built yet (program
+     * approval, separate minutes and decision rights); they are not offered on Jabatan Panitia,
+     * since ticking them would change nothing.
+     */
+    public function isInUse(): bool
+    {
+        return ! in_array($this, [
+            self::ProgramSubmit, self::ProgramReview, self::ProgramApprove,
+            self::MinutesPublish, self::DecisionManage,
+            self::CoordinationView, self::CoordinationManage,
+            self::IssueView, self::IssueReport, self::IssueManage,
+            self::AnnouncementManage,
+        ], true);
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function inUse(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $ability): bool => $ability->isInUse()));
+    }
+
+    /**
+     * Abilities in use, by group, for the Jabatan Panitia form.
+     *
      * @return array<string, list<self>>
      */
     public static function grouped(): array
     {
         $groups = [];
 
-        foreach (self::cases() as $ability) {
+        foreach (self::inUse() as $ability) {
             $groups[$ability->group()][] = $ability;
         }
 

@@ -222,7 +222,7 @@ var KTCommittee = (function () {
             $(parentSelect).val(division && division.parent_id ? String(division.parent_id) : '').trigger('change');
 
             if (division) {
-                ['name', 'description', 'responsibilities', 'sort_order'].forEach(function (name) {
+                ['name', 'description', 'responsibilities'].forEach(function (name) {
                     form.elements[name].value = division[name] === null ? '' : division[name];
                 });
             }

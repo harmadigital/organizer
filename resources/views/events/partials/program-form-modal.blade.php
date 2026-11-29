@@ -67,10 +67,6 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-2 fv-row">
-                                <label class="fw-semibold fs-6 mb-2" for="program_sort_order">Urutan</label>
-                                <input type="number" name="sort_order" id="program_sort_order" class="form-control form-control-solid" min="0" max="9999" value="0">
-                            </div>
                         </div>
                     </div>
                 </div>

@@ -47,6 +47,21 @@ class DivisionTest extends TestCase
         $this->assertTrue(AuditLog::query()->where('action', 'divisions.created')->where('auditable_id', $music->id)->exists());
     }
 
+    public function test_a_new_division_goes_last_and_an_edited_one_keeps_its_place(): void
+    {
+        foreach (['Seksi Acara', 'Seksi Konsumsi'] as $name) {
+            $this->actingAs($this->organizer)->postJson(route('events.divisions.insert', $this->event), ['name' => $name])->assertCreated();
+        }
+
+        $acara = Division::query()->where('name', 'Seksi Acara')->sole();
+        $this->actingAs($this->organizer)->postJson(route('events.divisions.update', [$this->event, $acara]), ['name' => 'Seksi Acara dan Liturgi'])->assertOk();
+
+        $this->assertSame(
+            ['Seksi Acara dan Liturgi' => 10, 'Seksi Konsumsi' => 20],
+            $this->event->divisions()->orderBy('sort_order')->pluck('sort_order', 'name')->all(),
+        );
+    }
+
     public function test_names_are_unique_within_an_event_only(): void
     {
         $this->makeDivision($this->event, 'Seksi Acara');

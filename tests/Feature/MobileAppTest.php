@@ -2,18 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Finance\SaveBudgetItem;
+use App\Actions\Finance\SaveFinanceTransaction;
 use App\Actions\Library\AddLibraryItems;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Meetings\SaveMinutes;
 use App\Actions\Work\CompleteTask;
 use App\Actions\Work\PostTaskComment;
 use App\Enums\CommitteeRoleKind;
+use App\Enums\FinanceKind;
+use App\Models\BudgetItem;
 use App\Models\Division;
 use App\Models\Event;
+use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\User;
 use App\Services\AppWorkspace;
+use App\Services\FinanceAuthority;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\BuildsCommittees;
 use Tests\Concerns\BuildsWork;
 use Tests\TestCase;
@@ -108,6 +115,46 @@ class MobileAppTest extends TestCase
         $this->actingAs($this->treasurer)->get(route('app.events.report', $this->event))->assertOk()->assertSee('Per seksi');
     }
 
+    public function test_in_the_app_only_the_bendahara_keeps_the_cash(): void
+    {
+        $this->assertTrue($this->app->make(FinanceAuthority::class)->canManage($this->secretary, $this->event), 'The Sekretaris still keeps the money on the web.');
+
+        $this->actingAs($this->secretary)->get(route('app.home'))
+            ->assertOk()
+            ->assertDontSee(route('app.events.cash', $this->event))
+            ->assertDontSee('Catat pengeluaran')
+            ->assertDontSee('Catat dana masuk');
+        $this->actingAs($this->secretary)->get(route('app.events.cash', $this->event))
+            ->assertOk()
+            ->assertDontSee('data-cash-sheet', false);
+    }
+
+    public function test_kas_narrows_to_one_division_with_its_pos_and_expenses(): void
+    {
+        $record = function (FinanceKind $kind, string $description, int $amount, ?BudgetItem $pos, ?Division $division): void {
+            $this->app->make(SaveFinanceTransaction::class)->handle($this->event, new FinanceTransaction, $kind, [
+                'occurred_on' => '2026-11-28', 'description' => $description, 'amount' => $amount, 'party' => null, 'notes' => null,
+            ], $pos?->id, $division?->id, [], $this->organizer);
+        };
+        $nasi = $this->app->make(SaveBudgetItem::class)->handle($this->event, new BudgetItem, ['title' => 'Nasi kotak gladi', 'amount' => 1500000], $this->konsumsi->id, null, $this->organizer);
+        $record(FinanceKind::Expense, 'Bayar katering gladi', 900000, $nasi, null);
+        $record(FinanceKind::Expense, 'Beli kertas HVS', 400000, null, $this->acara);
+        $record(FinanceKind::Income, 'Persembahan khusus', 5000000, null, null);
+
+        $this->actingAs($this->treasurer)->get(route('app.events.cash', [$this->event, 'seksi' => $this->konsumsi->id]))
+            ->assertOk()
+            ->assertSeeInOrder(['Seksi Konsumsi', 'Rp1.500.000', 'Rp900.000', 'Sisa', 'Rp600.000', 'Pos anggaran', 'Nasi kotak gladi', 'Pengeluaran Seksi Konsumsi', 'Bayar katering gladi'])
+            ->assertDontSee('Beli kertas HVS')
+            ->assertDontSee('Persembahan khusus')
+            ->assertSee('value="'.$this->konsumsi->id.'" selected', false);
+
+        $this->actingAs($this->treasurer)->get(route('app.events.cash', $this->event))
+            ->assertOk()
+            ->assertSee(route('app.events.cash', [$this->event, 'seksi' => $this->konsumsi->id]))
+            ->assertSeeInOrder(['Buku kas', 'Persembahan khusus', 'Beli kertas HVS', 'Bayar katering gladi'])
+            ->assertDontSee('href="'.route('events.finance', $this->event).'"', false);
+    }
+
     public function test_seksi_saya_lists_the_open_tasks_of_that_division_only(): void
     {
         $this->makeTask($this->event, ['title' => 'Susun liturgi', 'division_id' => $this->acara->id, 'due_on' => '2026-11-29', 'owner_membership_id' => $this->membershipOf($this->worker, $this->event)->id]);
@@ -179,6 +226,19 @@ class MobileAppTest extends TestCase
         $this->withHeader('User-Agent', self::LAPTOP)->get(route('login'))
             ->assertOk()
             ->assertDontSee('app-auth-form', false);
+    }
+
+    public function test_signing_out_of_and_back_into_the_app_stays_in_the_app_whatever_the_browser(): void
+    {
+        $this->withHeader('User-Agent', self::LAPTOP)->get(route('app.home'))->assertRedirect(route('login', ['app' => 1]));
+        $this->withHeader('User-Agent', self::LAPTOP)->get(route('login', ['app' => 1]))->assertOk()->assertSee('app-auth-form', false)->assertSee('name="app" value="1"', false);
+
+        $this->actingAs($this->worker)->post(route('logout'), ['app' => 1])->assertRedirect(route('login', ['app' => 1]));
+        $this->assertGuest();
+
+        $this->worker->forceFill(['username' => 'priskila', 'password' => Hash::make('Rahasia-2026!')])->save();
+        $this->withHeader('User-Agent', self::LAPTOP)->post(route('login'), ['username' => 'priskila', 'password' => 'Rahasia-2026!', 'app' => 1])
+            ->assertRedirect(route('app.home'));
     }
 
     public function test_a_notice_about_a_task_opens_the_task_in_the_app(): void

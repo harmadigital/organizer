@@ -83,7 +83,6 @@ class TaskController extends Controller
             'canCreateSubtask' => $canManage && $task->parent_id === null,
             'priorities' => TaskPriority::cases(),
             'divisions' => $event->divisions()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
-            'maxUploadKilobytes' => UploadTaskDocumentRequest::MAX_KILOBYTES,
             'allowedExtensions' => UploadTaskDocumentRequest::ALLOWED_EXTENSIONS,
             'maxFiles' => UploadTaskDocumentRequest::MAX_FILES,
             'selfOnlyMembership' => $this->authority->canCreateTasks($actor, $event) ? null : ['id' => $this->authority->ownMembershipId($actor, $event), 'name' => $actor->name],

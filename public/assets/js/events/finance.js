@@ -119,8 +119,13 @@
             modalElement.querySelector('[data-budget-form-context]').textContent = context;
             modalElement.querySelector('[data-budget-title-label]').textContent = isRincian ? 'Nama rincian' : 'Nama pos';
             form.querySelector('[data-budget-division-row]').classList.toggle('d-none', isRincian || !options.chooseDivision);
-            form.querySelector('[data-budget-amount-block]').classList.toggle('d-none', Boolean(options.hasRincian));
-            form.querySelector('[data-budget-has-rincian]').classList.toggle('d-none', !options.hasRincian);
+            // A pos keeps its own value as the ceiling; its rincian split it up.
+            form.querySelector('[data-budget-amount-block]').classList.remove('d-none');
+            var rincianNote = form.querySelector('[data-budget-has-rincian]');
+            rincianNote.classList.toggle('d-none', !options.hasRincian);
+            rincianNote.textContent = options.hasRincian
+                ? 'Rincian pos ini berjumlah Rp' + Number(options.rincianTotal || 0).toLocaleString('id-ID') + '. Nilai pos adalah batasnya; sisanya tercatat sebagai belum dirinci. Kosongkan nilai bila pos mengikuti jumlah rinciannya.'
+                : '';
         };
 
         var reset = function () {
@@ -180,6 +185,7 @@
                         isRincian: Boolean(item.parent_id),
                         chooseDivision: !item.parent_id,
                         hasRincian: item.has_rincian,
+                        rincianTotal: item.rincian_total,
                     });
                     modal.show();
                 }).catch(OrganizerHttp.showError);

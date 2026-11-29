@@ -41,7 +41,7 @@ class SaveCommitteeRoleRequest extends MasterRecordRequest
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
             'is_active' => ['boolean'],
             'abilities' => ['array'],
-            'abilities.*' => ['string', 'distinct', Rule::enum(EventAbility::class)],
+            'abilities.*' => ['string', 'distinct', Rule::in(array_column(EventAbility::inUse(), 'value'))],
         ];
     }
 
@@ -71,7 +71,11 @@ class SaveCommitteeRoleRequest extends MasterRecordRequest
     public function roleAttributes(): array
     {
         $attributes = $this->safe()->except('abilities');
-        $attributes['sort_order'] ??= 0;
+
+        // No order given (the form has none): a new role goes last, an existing one keeps its place.
+        if (! isset($attributes['sort_order'])) {
+            unset($attributes['sort_order']);
+        }
 
         return $attributes;
     }

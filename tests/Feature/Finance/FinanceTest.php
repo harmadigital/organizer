@@ -106,10 +106,30 @@ class FinanceTest extends TestCase
         $this->assertSame($this->konsumsi->id, $nasi->division_id);
 
         $division = $this->konsumsiLine();
-        $this->assertSame(1750000, $division['planned']);
-        $this->assertSame(1750000, $division['positions'][0]['planned']);
+        $this->assertSame(2000000, $division['planned']);
+        $this->assertSame([2000000, 250000, false], [$division['positions'][0]['planned'], $division['positions'][0]['unallocated'], $division['positions'][0]['over_allocated']]);
         $this->assertSame(['Nasi kotak gladi', 'Snack rapat'], collect($division['positions'][0]['rincian'])->pluck('item.title')->all());
         $this->assertSame(3, AuditLog::query()->where('action', 'budget-items.created')->count());
+    }
+
+    public function test_a_pos_is_the_ceiling_its_rincian_split_up(): void
+    {
+        [$pos, , $snack] = $this->konsumsiBudget();
+
+        $this->actingAs($this->treasurer)->get(route('events.finance', $this->event))
+            ->assertOk()
+            ->assertSeeInOrder(['Konsumsi', 'Nasi kotak gladi', 'Snack rapat', 'Belum dirinci', '250.000']);
+
+        // Rincian above the pos: the rincian count, with a warning.
+        $this->actingAs($this->treasurer)->postJson(route('events.finance.budget.update', [$this->event, $snack]), ['title' => 'Snack rapat', 'amount' => '1.000.000'])->assertOk();
+        $line = $this->konsumsiLine()['positions'][0];
+        $this->assertSame([2250000, 0, true], [$line['planned'], $line['unallocated'], $line['over_allocated']]);
+        $this->actingAs($this->treasurer)->get(route('events.finance', $this->event))->assertSee('melebihi nilai pos');
+
+        // A pos without its own amount follows its rincian.
+        $this->actingAs($this->treasurer)->postJson(route('events.finance.budget.update', [$this->event, $pos]), ['title' => 'Konsumsi', 'division_id' => $this->konsumsi->id, 'amount' => ''])->assertOk();
+        $line = $this->konsumsiLine()['positions'][0];
+        $this->assertSame([2250000, 0, false], [$line['planned'], $line['unallocated'], $line['over_allocated']]);
     }
 
     public function test_spending_counts_towards_its_rincian_and_pos_and_overspending_is_flagged(): void
@@ -129,7 +149,7 @@ class FinanceTest extends TestCase
         $this->assertSame(['unused', 0], [$line['rincian'][1]['status']['key'], $line['rincian'][1]['spent']]);
         $this->assertSame([1500000, 200000], [$division['spent'], $division['unbudgeted']]);
         $this->assertSame(
-            ['planned' => 1750000, 'spent' => 1500000, 'spent_in_budget' => 1300000, 'unbudgeted' => 200000, 'income' => 5000000, 'income_count' => 1, 'balance' => 3500000, 'percent' => 85, 'over_count' => 1],
+            ['planned' => 2000000, 'spent' => 1500000, 'spent_in_budget' => 1300000, 'unbudgeted' => 200000, 'income' => 5000000, 'income_count' => 1, 'balance' => 3500000, 'percent' => 75, 'over_count' => 1],
             $report['totals'],
         );
         $this->assertSame($this->konsumsi->id, FinanceTransaction::query()->where('description', 'Nasi kotak 52 porsi')->sole()->division_id);

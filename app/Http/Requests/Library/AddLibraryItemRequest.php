@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Library;
 
 use App\Http\Requests\JsonFormRequest;
+use App\Rules\UploadSize;
 use App\Services\LibraryAuthority;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -19,8 +20,6 @@ class AddLibraryItemRequest extends JsonFormRequest
      * @var list<string>
      */
     public const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
-
-    public const MAX_KILOBYTES = 10240;
 
     public const MAX_FILES = 10;
 
@@ -39,7 +38,7 @@ class AddLibraryItemRequest extends JsonFormRequest
             'title' => ['required', 'string', 'max:200'],
             'division_id' => ['nullable', 'integer', Rule::exists('divisions', 'id')->where('event_id', $this->route('event')->getKey())],
             'files' => ['exclude_unless:kind,file', 'required', 'array', 'max:'.self::MAX_FILES],
-            'files.*' => ['exclude_unless:kind,file', 'file', 'mimes:'.implode(',', self::ALLOWED_EXTENSIONS), 'max:'.self::MAX_KILOBYTES],
+            'files.*' => ['exclude_unless:kind,file', 'file', 'mimes:'.implode(',', self::ALLOWED_EXTENSIONS), new UploadSize],
             'url' => ['exclude_unless:kind,link', 'required', 'string', 'max:2000', 'url:http,https'],
         ];
     }
@@ -54,7 +53,6 @@ class AddLibraryItemRequest extends JsonFormRequest
             'files.required' => 'Pilih minimal satu foto atau dokumen.',
             'files.max' => 'Maksimal '.self::MAX_FILES.' file sekali unggah.',
             'files.*.mimes' => 'Hanya foto (JPG/PNG/WEBP) dan dokumen (PDF, Word, Excel, PowerPoint) yang bisa diunggah.',
-            'files.*.max' => 'Ukuran setiap file maksimal 10 MB.',
             'url.required' => 'Tempelkan alamat link.',
             'url.url' => 'Alamat link harus diawali http:// atau https://.',
         ];

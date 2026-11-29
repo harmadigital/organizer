@@ -20,7 +20,6 @@ use App\Models\User;
 use App\Services\AppWorkspace;
 use App\Services\DisplayTime;
 use App\Services\EventSummary;
-use App\Services\FinanceAuthority;
 use App\Services\FinanceReport;
 use App\Services\NotificationInbox;
 use App\Services\RichText;
@@ -40,9 +39,9 @@ use Illuminate\Support\Facades\Gate;
 class MobileEventController extends Controller
 {
     /**
-     * Entries shown on Kas; the full buku kas stays on the web.
+     * Buku kas entries per page on Kas.
      */
-    private const RECENT_ENTRIES = 15;
+    private const ENTRIES_PER_PAGE = 20;
 
     public function __construct(
         private AppWorkspace $workspace,
@@ -50,43 +49,76 @@ class MobileEventController extends Controller
     ) {}
 
     /**
-     * Kas: the balance, what each division has left, the latest entries and, for whoever
-     * keeps the money, the forms for money in and out.
+     * Kas: the balance, what each division has left and the buku kas, newest first, 20 at a
+     * time. ?seksi= (a division id, or "inti" for Pengurus Inti) narrows it to one division:
+     * its budget per pos and rincian and only its expenses. The Bendahara also gets the forms
+     * for money in and out (AppWorkspace::keepsCash).
      */
-    public function cash(Request $request, Event $event, FinanceReport $finance, FinanceAuthority $authority): View
+    public function cash(Request $request, Event $event, FinanceReport $finance): View
     {
         Gate::authorize('viewFinance', $event);
 
         $user = $request->user();
         $report = $finance->build($event);
         $budgetItems = $event->budgetItems()->orderBy('sort_order')->orderBy('id')->get(['id', 'parent_id', 'division_id', 'title']);
-        $canManage = $authority->canManage($user, $event);
+        $canManage = $this->workspace->keepsCash($user, $event);
+        $divisions = collect($report['divisions'])->map(fn (array $division): array => [
+            ...$division,
+            'key' => $division['id'] === null ? 'inti' : (string) $division['id'],
+        ]);
+        $filterKey = (string) $request->query('seksi', '');
+        $selected = $filterKey === '' ? null : $divisions->firstWhere('key', $filterKey);
+        $entries = $event->transactions()
+            ->with(['division:id,name', 'budgetItem:id,title'])
+            ->withCount('documents')
+            ->when($selected !== null, fn ($query) => $query
+                ->where('kind', FinanceKind::Expense)
+                ->when($selected['id'] === null, fn ($expenses) => $expenses->whereNull('division_id'), fn ($expenses) => $expenses->where('division_id', $selected['id'])))
+            ->orderByDesc('occurred_on')
+            ->orderByDesc('id')
+            ->simplePaginate(self::ENTRIES_PER_PAGE, ['*'], 'halaman')
+            ->withQueryString();
 
         return view('mobile.cash', [
             'shell' => $this->shell($request, $event),
             'event' => $event,
             'totals' => $report['totals'],
-            'divisions' => collect($report['divisions'])->filter(fn (array $division): bool => $division['planned'] > 0 || $division['spent'] > 0)->values()->all(),
-            'entries' => $event->transactions()
-                ->with(['division:id,name', 'budgetItem:id,title'])
-                ->withCount('documents')
-                ->orderByDesc('occurred_on')
-                ->orderByDesc('id')
-                ->limit(self::RECENT_ENTRIES)
-                ->get()
-                ->map(fn (FinanceTransaction $entry): array => [
-                    'is_income' => $entry->kind === FinanceKind::Income,
-                    'description' => $entry->description,
-                    'amount' => FinanceReport::rupiah($entry->amount),
-                    'date_label' => $entry->occurred_on->locale('id')->translatedFormat('j M Y'),
-                    'where' => $entry->kind === FinanceKind::Income ? ($entry->party ?? 'Dana masuk') : ($entry->budgetItem?->title ?? $entry->division?->name ?? FinanceReport::CORE_TEAM),
-                    'receipts' => $entry->documents_count,
-                ])
-                ->all(),
+            'divisions' => $divisions->filter(fn (array $division): bool => $division['planned'] > 0 || $division['spent'] > 0)->values()->all(),
+            'selected' => $selected === null ? null : [
+                ...$selected,
+                'lines' => collect($selected['positions'])->map(fn (array $pos): array => [
+                    'title' => $pos['item']->title,
+                    'planned' => $pos['planned'],
+                    'spent' => $pos['spent'],
+                    'percent' => $pos['percent'],
+                    'is_over' => $pos['status']['key'] === 'over',
+                    'unallocated' => $pos['unallocated'],
+                    'over_allocated' => $pos['over_allocated'],
+                    'rincian' => collect($pos['rincian'])->map(fn (array $line): array => [
+                        'title' => $line['item']->title,
+                        'planned' => $line['planned'],
+                        'spent' => $line['spent'],
+                        'is_over' => $line['status']['key'] === 'over',
+                    ])->all(),
+                ])->all(),
+            ],
+            'filterKey' => $selected === null ? '' : $filterKey,
+            'entries' => $entries,
+            'entryRows' => collect($entries->items())->map(fn (FinanceTransaction $entry): array => [
+                'is_income' => $entry->kind === FinanceKind::Income,
+                'description' => $entry->description,
+                'amount' => FinanceReport::rupiah($entry->amount),
+                'date_label' => $entry->occurred_on->locale('id')->translatedFormat('j M Y'),
+                'where' => $entry->kind === FinanceKind::Income
+                    ? ($entry->party ?? 'Dana masuk')
+                    : collect([$selected === null ? ($entry->division?->name ?? FinanceReport::CORE_TEAM) : null, $entry->budgetItem?->title ?? 'Di luar anggaran'])->filter()->join(' · '),
+                'receipts' => $entry->documents_count,
+            ])->all(),
             'form' => ! $canManage ? null : [
                 'url' => route('events.finance.transactions.insert', $event),
                 'today' => now($this->time->timezone())->toDateString(),
                 'divisions' => ['' => FinanceReport::CORE_TEAM] + $event->divisions()->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->mapWithKeys(fn (string $name, int $id): array => [(string) $id => $name])->all(),
+                'division_default' => $selected === null ? '' : (string) ($selected['id'] ?? ''),
                 'budget_items' => $budgetItems->map(fn (BudgetItem $item): array => [
                     'id' => $item->id,
                     'division_id' => $item->division_id,
@@ -94,7 +126,6 @@ class MobileEventController extends Controller
                 ])->all(),
                 'open' => in_array($request->query('catat'), ['masuk', 'keluar'], true) ? $request->query('catat') : null,
             ],
-            'webUrl' => route('events.finance', $event),
         ]);
     }
 
@@ -216,7 +247,6 @@ class MobileEventController extends Controller
                     'is_link' => $document->isLink(),
                     'when' => $this->time->toLocal($document->created_at)->diffForHumans(),
                 ])->all(),
-            'webUrl' => route('events.work', $event),
         ]);
     }
 
@@ -231,7 +261,6 @@ class MobileEventController extends Controller
             'shell' => $this->shell($request, $event),
             'event' => $event,
             'summary' => $summary->build($request->user(), $event),
-            'webUrl' => route('events.overview', $event),
         ]);
     }
 
@@ -268,7 +297,6 @@ class MobileEventController extends Controller
                 'url' => route('events.tasks.comments.insert', [$event, $task]),
             ] : null,
             'commentsFeed' => route('app.events.task.comments', [$event, $task]),
-            'webUrl' => route('events.tasks.detail', [$event, $task]),
         ]);
     }
 

@@ -236,13 +236,9 @@
                     <form class="form d-flex flex-column overflow-hidden" id="kt_form_division" novalidate>
                         <div class="modal-body overflow-auto">
                             <div class="row g-7 mb-7">
-                                <div class="col-md-8 fv-row">
+                                <div class="col-12 fv-row">
                                     <label class="required fw-semibold fs-6 mb-2" for="division_name">Nama Seksi</label>
                                     <input type="text" name="name" id="division_name" class="form-control form-control-solid" maxlength="150" placeholder="Contoh: Seksi Acara">
-                                </div>
-                                <div class="col-md-4 fv-row">
-                                    <label class="fw-semibold fs-6 mb-2" for="division_sort_order">Urutan</label>
-                                    <input type="number" name="sort_order" id="division_sort_order" class="form-control form-control-solid" min="0" max="9999" inputmode="numeric">
                                 </div>
                             </div>
                             <div class="fv-row mb-7">

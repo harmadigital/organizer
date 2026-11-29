@@ -81,8 +81,8 @@ class EventAccessTest extends TestCase
 
         $permissions = $this->access()->for($person, $event);
 
-        $this->assertTrue($permissions->has(EventAbility::MinutesPublish));
-        $this->assertTrue($permissions->has(EventAbility::IssueReport, $catering->id));
+        $this->assertTrue($permissions->has(EventAbility::MeetingManage));
+        $this->assertTrue($permissions->has(EventAbility::TaskWork, $catering->id));
     }
 
     public function test_the_same_person_has_separate_rights_in_two_events(): void
@@ -149,7 +149,7 @@ class EventAccessTest extends TestCase
         $permissions = $this->access()->for($supervisor, $event);
 
         $this->assertTrue($permissions->has(EventAbility::CommitteeView));
-        $this->assertTrue($permissions->has(EventAbility::DecisionManage));
+        $this->assertTrue($permissions->has(EventAbility::MeetingView));
         $this->assertFalse($permissions->has(EventAbility::EventUpdate));
         $this->assertFalse($permissions->has(EventAbility::CommitteeManage));
         $this->assertFalse($permissions->has(EventAbility::TaskManage));

@@ -307,7 +307,7 @@
                                     <div class="flex-grow-1 fv-row" style="min-width:240px">
                                         <input type="file" name="files[]" id="document_files" class="form-control form-control-solid" multiple aria-label="Tambah foto atau dokumen"
                                             accept="{{ collect($allowedExtensions)->map(fn ($extension) => '.'.$extension)->implode(',') }}">
-                                        <div class="fs-7 text-muted mt-2">Foto (JPG/PNG/WEBP), PDF, dokumen Office, TXT, atau CSV. Maksimal {{ $maxFiles }} file, masing-masing {{ intdiv($maxUploadKilobytes, 1024) }} MB.</div>
+                                        <div class="fs-7 text-muted mt-2">Foto (JPG/PNG/WEBP), PDF, dokumen Office, TXT, atau CSV. Maksimal {{ $maxFiles }} file. {{ \App\Rules\UploadSize::hint() }}.</div>
                                     </div>
                                     <button type="submit" class="btn btn-light-primary" data-document-submit>
                                         <span class="indicator-label">Unggah</span>

@@ -23,6 +23,10 @@ class SaveWorkProgram
             $program->event_id = $event->getKey();
             $program->fill($attributes);
 
+            if ($isNew && ! isset($attributes['sort_order'])) {
+                $program->sort_order = (int) $event->programs()->where('division_id', $program->division_id)->max('sort_order') + 10;
+            }
+
             $changed = $program->getDirty();
 
             if (! $isNew && $changed === []) {

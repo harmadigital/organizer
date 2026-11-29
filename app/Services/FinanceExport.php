@@ -278,6 +278,12 @@ class FinanceExport
                         $sheet->getStyle('H'.$row)->getFont()->getColor()->setARGB('FFD63638');
                     }
                 }
+
+                if ($pos['unallocated'] > 0) {
+                    $row++;
+                    $sheet->fromArray([null, '    Belum dirinci', null, null, null, $pos['unallocated'], null, null], null, 'A'.$row, true);
+                    $sheet->getStyle('B'.$row)->getFont()->setItalic(true);
+                }
             }
 
             if ($line['unbudgeted'] > 0) {

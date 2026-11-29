@@ -108,7 +108,7 @@ class SaveBudgetItemRequest extends JsonFormRequest
     }
 
     /**
-     * A pos with rincian takes its value from them, so its own amount may stay empty.
+     * A pos with rincian may leave its own amount empty: it then follows the sum of its rincian.
      */
     private function hasRincian(): bool
     {

@@ -61,6 +61,4 @@
             </div>
         </section>
     @endif
-
-    <a href="{{ $webUrl }}" class="app-btn app-btn-ghost" data-open-web>Program kerja lengkap di versi web</a>
 @endsection

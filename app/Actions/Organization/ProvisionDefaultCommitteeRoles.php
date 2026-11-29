@@ -36,7 +36,7 @@ class ProvisionDefaultCommitteeRoles
 
                 if ($role->wasRecentlyCreated) {
                     $role->abilities()->createMany(
-                        array_map(fn (Ability $ability): array => ['ability' => $ability->value], $default['abilities']),
+                        array_map(fn (Ability $ability): array => ['ability' => $ability->value], array_filter($default['abilities'], fn (Ability $ability): bool => $ability->isInUse())),
                     );
                 }
             }

@@ -10,6 +10,7 @@ use App\Models\AuditLog;
 use App\Models\CommitteeRole;
 use App\Models\Organization;
 use Database\Seeders\CommitteeRoleSeeder;
+use Illuminate\Support\Arr;
 
 class CommitteeRoleTest extends MasterRecordTestCase
 {
@@ -66,10 +67,13 @@ class CommitteeRoleTest extends MasterRecordTestCase
     {
         $response = $this->actingAs($this->manager())->get($this->url('index'))->assertOk();
 
-        foreach (EventAbility::cases() as $ability) {
+        foreach (EventAbility::inUse() as $ability) {
             $response->assertSee('value="'.$ability->value.'"', false);
             $response->assertSee($ability->label());
         }
+
+        // Abilities nothing checks are not offered.
+        $response->assertDontSee('value="issue.report"', false)->assertDontSee('value="minutes.publish"', false);
 
         $response->assertSee('data-supervisor-allowed="0"', false);
     }
@@ -127,6 +131,11 @@ class CommitteeRoleTest extends MasterRecordTestCase
             ->assertStatus(422)
             ->assertJsonStructure(['errors' => ['abilities.1']]);
 
+        $this->actingAs($this->manager())
+            ->postJson($this->url('insert'), [...$this->validPayload(), 'abilities' => ['issue.report']])
+            ->assertStatus(422)
+            ->assertJsonStructure(['errors' => ['abilities.0']]);
+
         $this->assertSame(0, CommitteeRole::query()->count());
     }
 
@@ -136,14 +145,14 @@ class CommitteeRoleTest extends MasterRecordTestCase
         $role->abilities()->createMany([['ability' => 'event.view'], ['ability' => 'task.view']]);
 
         $this->actingAs($this->manager())
-            ->postJson($this->url('update', [$role]), [...$this->validPayload(), 'abilities' => ['event.view', 'issue.report']])
+            ->postJson($this->url('update', [$role]), [...$this->validPayload(), 'abilities' => ['event.view', 'meeting.view']])
             ->assertOk();
 
-        $this->assertSame(['event.view', 'issue.report'], $role->abilityValues());
+        $this->assertSame(['event.view', 'meeting.view'], $role->abilityValues());
 
         $entry = AuditLog::query()->where('action', 'committee_roles.updated')->sole();
         $this->assertSame(['event.view', 'task.view'], $entry->before['abilities']);
-        $this->assertSame(['event.view', 'issue.report'], $entry->after['abilities']);
+        $this->assertSame(['event.view', 'meeting.view'], $entry->after['abilities']);
     }
 
     public function test_saving_without_any_ability_clears_them(): void
@@ -190,7 +199,22 @@ class CommitteeRoleTest extends MasterRecordTestCase
             ->assertJsonPath('data.0.kind_label', 'Koordinator Seksi')
             ->assertJsonPath('data.0.scope_label', 'Seksi yang ditugaskan')
             ->assertJsonPath('data.0.is_built_in', true)
-            ->assertJsonPath('data.0.abilities_count', 18);
+            ->assertJsonPath('data.0.abilities_count', 12);
+    }
+
+    public function test_a_new_role_goes_last_and_an_edited_one_keeps_its_place(): void
+    {
+        $this->provisionDefaults();
+        $manager = $this->manager();
+        $payload = Arr::except($this->validPayload(), 'sort_order');
+
+        $this->actingAs($manager)->postJson($this->url('insert'), $payload)->assertCreated();
+        $treasurer = $this->builtIn(CommitteeRoleKind::Treasurer);
+        $this->actingAs($manager)->postJson($this->url('update', [$treasurer]), [...Arr::except($payload, 'name'), 'name' => 'Bendahara Umum', 'abilities' => $treasurer->abilityValues()])->assertOk();
+
+        $names = $this->actingAs($manager)->getJson($this->url('data'))->json('data.*.name');
+        $this->assertSame('Asisten Bendahara', end($names));
+        $this->assertSame('Bendahara Umum', $names[3]);
     }
 
     public function test_the_list_follows_committee_order_unless_the_user_sorts_it(): void

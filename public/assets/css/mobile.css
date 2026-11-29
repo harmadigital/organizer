@@ -348,7 +348,7 @@ h1, h2, h3, p { margin: 0; }
 .app-backdrop.is-open { opacity: 1; }
 .app-sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
-    max-height: 92vh; overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     padding: 8px 18px calc(22px + var(--app-safe-bottom));
     border-radius: 24px 24px 0 0; background: var(--app-card);
     transform: translateY(100%); transition: transform .25s cubic-bezier(.2, .8, .2, 1);
@@ -394,7 +394,6 @@ h1, h2, h3, p { margin: 0; }
 .app-seg button.is-active { background: #fff; color: var(--app-text); box-shadow: 0 1px 3px rgba(15, 23, 42, .1); }
 .app-seg button.is-active[data-cash-kind="expense"] { color: var(--app-danger); }
 .app-seg button.is-active[data-cash-kind="income"] { color: var(--app-success); }
-.app-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
 .app-pick-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border: 1.5px dashed #c3cdda; border-radius: 14px; color: var(--app-primary); font-size: 14px; font-weight: 700; cursor: pointer; }
 .app-pick-btn:active { background: var(--app-primary-soft); }
 .app-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -532,3 +531,52 @@ body.app.is-typing .app-toast { bottom: 16px; }
 .app-agenda-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
 .app-agenda-time { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; background: var(--agenda-soft); color: var(--agenda); font-size: 12px; font-weight: 800; }
 .app-agenda-today { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 8px; background: var(--agenda); color: #fff; font-size: 12px; font-weight: 800; }
+
+/* Photo source chooser (Kamera / Galeri / Dokumen), above any open sheet */
+.app-picker { margin-top: 16px; }
+.app-chooser { position: fixed; inset: 0; z-index: 90; }
+.app-chooser-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); opacity: 0; transition: opacity .2s ease; }
+.app-chooser-panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 18px calc(14px + var(--app-safe-bottom)); border-radius: 24px 24px 0 0; background: var(--app-card); transform: translateY(100%); transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.app-chooser.is-open .app-chooser-backdrop { opacity: 1; }
+.app-chooser.is-open .app-chooser-panel { transform: translateY(0); }
+.app-chooser-panel .app-btn-ghost { margin-top: 10px; }
+@media (min-width: 640px) { .app-chooser-panel { left: 50%; right: auto; width: 560px; margin-left: -280px; } }
+
+/* Photo / document attach button and thumbnails */
+.app-attach { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1.5px solid var(--app-line); border-radius: 16px; background: #fff; text-align: left; cursor: pointer; }
+.app-attach:active { border-color: var(--app-primary); background: var(--app-primary-soft); }
+.app-attach-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--app-violet-soft); color: var(--app-violet); }
+.app-attach-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.app-attach-text strong { font-size: 15px; }
+.app-attach-text small { color: var(--app-muted); font-size: 12px; }
+.app-attach-plus { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--app-primary); color: #fff; }
+.app-attach-plus .app-icon { width: 18px; height: 18px; stroke-width: 2.6; }
+.app-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.app-thumb { position: relative; width: 100%; height: auto; aspect-ratio: 1; overflow: visible; border-radius: 12px; }
+.app-thumb img { border-radius: 12px; }
+.app-thumb span { border-radius: 12px; background: #eef1f6; }
+.app-thumb-remove { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--app-text); color: #fff; font-size: 15px; font-style: normal; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px #fff; }
+
+/* Kas: filter chips as links, one division's pos and rincian, pager */
+.app-filter a { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1.5px solid var(--app-line); border-radius: 18px; background: #fff; color: var(--app-muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.app-filter a.is-active { border-color: var(--app-text); background: var(--app-text); color: #fff; }
+.app-budget.is-link { display: block; }
+.app-budget.is-link:active { background: #f7f9fc; }
+.app-budget-summary { padding: 16px; }
+.app-budget-summary h3 { margin-bottom: 10px; font-size: 18px; font-weight: 800; }
+.app-money.is-flat { grid-template-columns: repeat(3, 1fr); background: none; gap: 8px; }
+.app-money.is-flat div { padding: 0; }
+.app-rincian { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0 0 12px; border-left: 2px solid var(--app-line); margin-left: 2px; color: var(--app-muted); font-size: 13px; }
+.app-rincian span:last-child { flex: none; font-weight: 600; }
+.app-pager { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.app-rincian.is-unallocated { font-style: italic; }
+
+/* Install status card (Akun) */
+.app-install-card { padding: 16px; }
+.app-install-card-head { display: flex; align-items: center; gap: 12px; }
+.app-install-card-head img { width: 48px; height: 48px; border-radius: 14px; }
+.app-install-card-head div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.app-install-card-head strong { font-size: 16px; }
+.app-install-card p { margin-top: 12px; color: var(--app-muted); font-size: 14px; }
+.app-install-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.app-install-card-actions:not(:has(button:not([hidden]))) { display: none; }

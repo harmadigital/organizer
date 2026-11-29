@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Work;
 
 use App\Http\Requests\JsonFormRequest;
+use App\Rules\UploadSize;
 use App\Services\TaskAuthority;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -18,8 +19,6 @@ class UploadTaskDocumentRequest extends JsonFormRequest
      * @var list<string>
      */
     public const ALLOWED_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv'];
-
-    public const MAX_KILOBYTES = 10240;
 
     public const MAX_FILES = 10;
 
@@ -47,13 +46,13 @@ class UploadTaskDocumentRequest extends JsonFormRequest
     /**
      * Rules for the files[] field, shared with the request that completes a task.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, ValidationRule|string>>
      */
     public static function fileRules(bool $required): array
     {
         return [
             'files' => [$required ? 'required' : 'nullable', 'array', 'max:'.self::MAX_FILES],
-            'files.*' => ['file', 'mimes:'.implode(',', self::ALLOWED_EXTENSIONS), 'max:'.self::MAX_KILOBYTES],
+            'files.*' => ['file', 'mimes:'.implode(',', self::ALLOWED_EXTENSIONS), new UploadSize],
         ];
     }
 
@@ -67,7 +66,6 @@ class UploadTaskDocumentRequest extends JsonFormRequest
             'files.max' => 'Maksimal '.self::MAX_FILES.' file sekali unggah.',
             'files.*.file' => 'File gagal diunggah. Coba pilih ulang.',
             'files.*.mimes' => 'Jenis file tidak didukung. Gunakan foto (JPG/PNG/WEBP), PDF, dokumen Office, TXT, atau CSV.',
-            'files.*.max' => 'Ukuran setiap file maksimal 10 MB.',
         ];
     }
 

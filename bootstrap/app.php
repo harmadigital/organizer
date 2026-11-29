@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'event.access' => EnsureEventAccess::class,
         ]);
         $middleware->web(append: [EnsureUserCanSignIn::class]);
+        // A session that ends inside the phone app signs in again on the app's own screen.
+        $middleware->redirectGuestsTo(fn (Request $request): string => route('login', $request->is('app', 'app/*') ? ['app' => 1] : []));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Rule violations found by actions answer AJAX in the same envelope as Form Requests.
