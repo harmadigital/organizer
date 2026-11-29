@@ -224,13 +224,67 @@
             refreshDivision();
         };
 
+        var receiptsRemoved = false;
+
+        /**
+         * Nota yang sudah terlampir, masing-masing bisa dilihat atau dihapus sendiri.
+         */
+        var showReceipts = function (receipts) {
+            var box = form.querySelector('[data-existing-receipts]');
+            var list = form.querySelector('[data-existing-receipt-list]');
+
+            list.replaceChildren();
+            box.classList.toggle('d-none', receipts.length === 0);
+
+            receipts.forEach(function (receipt) {
+                var item = document.createElement('li');
+                var view = document.createElement('a');
+                var remove = document.createElement('button');
+
+                item.className = 'd-flex align-items-center justify-content-between gap-3 py-2';
+                view.href = receipt.url;
+                view.target = '_blank';
+                view.rel = 'noopener';
+                view.className = 'text-truncate fs-7';
+                view.textContent = receipt.title;
+                remove.type = 'button';
+                remove.className = 'btn btn-sm btn-light-danger py-1 px-3 flex-shrink-0';
+                remove.textContent = 'Hapus';
+                remove.setAttribute('aria-label', 'Hapus nota ' + receipt.title);
+                remove.addEventListener('click', function () {
+                    OrganizerHttp.confirm({ title: 'Hapus nota ini?', text: receipt.title, confirmText: 'Ya, hapus' }).then(function (confirmed) {
+                        if (!confirmed) {
+                            return null;
+                        }
+
+                        return OrganizerHttp.request({ url: receipt.delete_url, method: 'POST' }).then(function () {
+                            receiptsRemoved = true;
+                            item.remove();
+                            box.classList.toggle('d-none', list.children.length === 0);
+                        }).catch(OrganizerHttp.showError);
+                    });
+                });
+                item.append(view, remove);
+                list.appendChild(item);
+            });
+        };
+
+        // Nota yang dihapus tanpa menyimpan form tetap tampil terbaru saat jendela ditutup.
+        modalElement.addEventListener('hidden.bs.modal', function () {
+            if (receiptsRemoved) {
+                receiptsRemoved = false;
+                rememberTab('buku-kas');
+                reload();
+            }
+        });
+
         var reset = function () {
             form.reset();
             OrganizerHttp.clearFieldErrors(form);
             OrganizerDatePicker.clearAll(form);
             $(budgetItem).val(null).trigger('change');
             $(form.elements.division_id).val(null).trigger('change');
-            form.querySelector('[data-existing-receipts]').classList.add('d-none');
+            showReceipts([]);
         };
 
         modalElement.addEventListener('shown.bs.modal', function () {
@@ -275,12 +329,7 @@
                     $(budgetItem).val(transaction.budget_item_id ? String(transaction.budget_item_id) : null).trigger('change');
                     $(form.elements.division_id).val(transaction.division_id ? String(transaction.division_id) : null).trigger('change');
 
-                    if (transaction.receipts.length > 0) {
-                        var existing = form.querySelector('[data-existing-receipts]');
-
-                        existing.textContent = 'Sudah terlampir: ' + transaction.receipts.join(', ') + '. File baru akan ditambahkan.';
-                        existing.classList.remove('d-none');
-                    }
+                    showReceipts(transaction.receipts);
 
                     modal.show();
                 }).catch(OrganizerHttp.showError);

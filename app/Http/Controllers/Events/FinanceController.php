@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Events;
 
 use App\Actions\Finance\DeleteBudgetItem;
 use App\Actions\Finance\DeleteFinanceTransaction;
+use App\Actions\Finance\RemoveFinanceReceipt;
 use App\Actions\Finance\SaveBudgetItem;
 use App\Actions\Finance\SaveFinanceTransaction;
 use App\Http\Controllers\Controller;
@@ -164,7 +165,11 @@ class FinanceController extends Controller
             'division_id' => $transaction->division_id,
             'party' => $transaction->party,
             'notes' => $transaction->notes,
-            'receipts' => $transaction->documents()->pluck('title')->all(),
+            'receipts' => $transaction->documents()->get()->map(fn (Document $document): array => [
+                'title' => $document->title,
+                'url' => route('events.finance.transactions.receipt', [$event, $transaction, $document]).($document->canPreview() ? '?preview=1' : ''),
+                'delete_url' => route('events.finance.transactions.receipt.delete', [$event, $transaction, $document]),
+            ])->all(),
         ]);
     }
 
@@ -189,6 +194,19 @@ class FinanceController extends Controller
         abort_unless($this->authority->canManage($request->user(), $event), 403);
 
         $delete->handle($transaction->setRelation('event', $event), $request->user());
+
+        return $this->jsonSuccess();
+    }
+
+    /**
+     * Take one receipt off a transaction. The {document} parameter resolves through the
+     * transaction's own receipts.
+     */
+    public function removeReceipt(Request $request, Event $event, FinanceTransaction $transaction, Document $document, RemoveFinanceReceipt $remove): JsonResponse
+    {
+        abort_unless($this->authority->canManage($request->user(), $event), 403);
+
+        $remove->handle($transaction->setRelation('event', $event), $document, $request->user());
 
         return $this->jsonSuccess();
     }

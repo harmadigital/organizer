@@ -213,6 +213,7 @@ Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'or
                 Route::post('/finance/transactions/{transaction}/update', 'updateTransaction')->name('finance.transactions.update');
                 Route::post('/finance/transactions/{transaction}/delete', 'deleteTransaction')->name('finance.transactions.delete');
                 Route::get('/finance/transactions/{transaction}/receipts/{document}', 'receipt')->name('finance.transactions.receipt');
+                Route::post('/finance/transactions/{transaction}/receipts/{document}/delete', 'removeReceipt')->name('finance.transactions.receipt.delete');
             });
 
             // {calendarEntry} resolves through Event::calendarEntries().

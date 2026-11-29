@@ -219,6 +219,22 @@ class FinanceTest extends TestCase
         $this->assertSame(['Dekorasi'], BudgetItem::query()->pluck('title')->all());
     }
 
+    public function test_one_receipt_can_be_taken_off_and_the_other_stays(): void
+    {
+        $this->record($this->treasurer, ['amount' => '500.000', 'files' => [UploadedFile::fake()->image('nota-1.jpg'), UploadedFile::fake()->image('nota-2.jpg')]])->assertCreated();
+        $transaction = FinanceTransaction::query()->sole();
+        $receipts = $this->actingAs($this->treasurer)->getJson(route('events.finance.transactions.show', [$this->event, $transaction]))->json('data.receipts');
+        $this->assertSame(['nota-1', 'nota-2'], collect($receipts)->pluck('title')->sort()->values()->all());
+        $first = $transaction->documents()->where('title', 'nota-1')->sole();
+
+        $this->actingAs($this->member)->postJson(route('events.finance.transactions.receipt.delete', [$this->event, $transaction, $first]))->assertForbidden();
+        $this->actingAs($this->treasurer)->postJson(route('events.finance.transactions.receipt.delete', [$this->event, $transaction, $first]))->assertOk();
+
+        $this->assertSame(['nota-2'], $transaction->documents()->pluck('title')->all());
+        $this->assertSoftDeleted($first);
+        $this->assertSame('nota-1', AuditLog::query()->where('action', 'finance.receipt-removed')->sole()->before['receipt']);
+    }
+
     public function test_a_pos_with_spending_cannot_be_removed_until_the_spending_moves(): void
     {
         [$pos, $nasi] = $this->konsumsiBudget();
