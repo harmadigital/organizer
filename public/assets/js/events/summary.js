@@ -129,7 +129,9 @@
 
         target.replaceChildren(
             tile('Kondisi', work.health.label, work.health.reason, work.health.tone),
-            tile('Menuju hari pelaksanaan', event.countdown, [event.date_label, event.venue].filter(Boolean).join(' · ')),
+            tile(event.sessions > 1 ? 'Acara berikutnya' : 'Menuju acara', event.countdown, event.next_session
+                ? [event.next_session.title, event.next_session.date_label, event.next_session.time_label, event.next_session.location].filter(Boolean).join(' · ')
+                : 'Semua acara sudah berlangsung · ' + event.date_label),
             tile('Pekerjaan selesai', percentText(work.percent), work.total > 0 ? work.done + ' dari ' + work.total + ' tugas selesai' : 'Belum ada tugas', null, comparison),
             tile('Tugas terlambat', String(work.overdue), work.due_soon + ' tenggat dalam 7 hari · ' + work.open + ' belum selesai', work.overdue > 0 ? 'danger' : 'success')
         );
@@ -485,6 +487,78 @@
         }
     };
 
+    /**
+     * Keuangan: angka utama, batang anggaran dibanding terpakai per seksi, dan pos yang melebihi.
+     */
+    var renderFinance = function () {
+        var target = part('finance');
+        var finance = report.finance;
+        var totals = finance.totals;
+
+        part('finance-link').href = finance.url;
+        target.replaceChildren();
+
+        var stats = el('div', 'row g-4 mb-2');
+
+        [
+            ['Anggaran', totals.planned_label, null],
+            ['Terpakai', totals.spent_label + (totals.percent === null ? '' : ' (' + totals.percent + '%)'), totals.percent !== null && totals.percent > 100 ? 'danger' : null],
+            ['Pemasukan', totals.income_label, null],
+            ['Saldo kas', totals.balance_label, totals.balance < 0 ? 'danger' : 'success'],
+        ].forEach(function (stat) {
+            var column = el('div', 'col-6 col-lg-3');
+
+            column.append(el('div', 'ui-info-label', stat[0]), el('div', 'fs-4 fw-bold ' + (stat[2] ? 'text-' + stat[2] : 'text-gray-900'), stat[1]));
+            stats.appendChild(column);
+        });
+        target.appendChild(stats);
+
+        if (finance.divisions.length === 0) {
+            target.appendChild(empty('Bendahara belum menyusun anggaran atau mencatat pengeluaran.'));
+
+            return;
+        }
+
+        var columns = el('div', 'row g-5 mt-1');
+        var bars = el('div', 'col-lg-7');
+        var side = el('div', 'col-lg-5');
+
+        finance.divisions.forEach(function (division) {
+            var row = el('div', 'mb-4');
+            var head = el('div', 'd-flex justify-content-between gap-3 fs-7');
+            var track = el('div', 'progress h-8px bg-light mt-1');
+            var bar = el('div', 'progress-bar ' + (division.status.key === 'over' ? 'bg-danger' : 'bg-primary'));
+
+            head.append(el('span', 'fw-semibold text-gray-800', division.name), el('span', 'text-muted', division.spent_label + ' dari ' + division.planned_label));
+            bar.style.width = Math.min(100, division.percent === null ? 100 : division.percent) + '%';
+            track.appendChild(bar);
+            row.append(head, track);
+            bars.appendChild(row);
+        });
+
+        side.appendChild(heading('Melebihi anggaran'));
+
+        if (finance.over.length === 0) {
+            side.appendChild(el('div', 'text-success fs-6', 'Tidak ada pos yang melebihi anggaran.'));
+        } else {
+            finance.over.forEach(function (item) {
+                var row = el('div', 'ui-summary-row');
+                var body = el('div', 'flex-grow-1 min-w-0');
+
+                body.append(el('div', 'ui-task-title', item.title), el('div', 'ui-task-meta', item.division + ' · ' + item.spent + ' dari ' + item.planned));
+                row.appendChild(body);
+                side.appendChild(row);
+            });
+        }
+
+        if (totals.unbudgeted > 0) {
+            side.appendChild(el('div', 'text-warning fs-7 mt-3', totals.unbudgeted_label + ' pengeluaran di luar pos anggaran.'));
+        }
+
+        columns.append(bars, side);
+        target.appendChild(columns);
+    };
+
     var fillDivisionOptions = function () {
         var keep = divisionSelect.value;
 
@@ -535,6 +609,7 @@
         renderDivisions();
         renderStatusChart();
         renderFiltered();
+        renderFinance();
         renderMeetings();
         renderSchedule();
         renderCommittee();

@@ -1,5 +1,5 @@
 <x-ui.guide-modal title="Panduan Kalender">
-    Kalender menampilkan semua jadwal event dalam satu tempat: hari pelaksanaan, rapat, tenggat tugas, dan kegiatan panitia seperti survei lokasi atau latihan.
+    Kalender menampilkan semua jadwal event dalam satu tempat: rangkaian acara event, rapat, tenggat tugas, dan kegiatan panitia seperti survei lokasi atau latihan.
     <x-slot:steps>
         <li><strong>Rapat</strong> dan <strong>tenggat tugas</strong> muncul sendiri dari Rapat &amp; Notulen dan Program &amp; Tugas.</li>
         <li>Klik jadwal untuk melihat ringkasannya: tanggal, tempat, siapa yang mengerjakan, dan keadaannya. Dari situ tekan <strong>Buka halaman rapat</strong> atau <strong>Buka halaman tugas</strong> bila ingin melihat semuanya.</li>

@@ -3,7 +3,7 @@
 /**
  * Kalender Saya: jadwal dari semua event yang diikuti, hanya untuk dilihat. Pemegang
  * events.view bisa beralih ke "Semua event organisasi". Klik jadwal apa pun membuka
- * ringkasannya dulu: rapat, tugas, dan hari pelaksanaan dengan tombol ke halamannya, kegiatan
+ * ringkasannya dulu: rapat, tugas, dan acara event dengan tombol ke halamannya, kegiatan
  * dengan tautan ke kalender event-nya.
  */
 (function () {

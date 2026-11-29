@@ -16,7 +16,7 @@
                 <div class="stepper-nav flex-center flex-wrap px-5 pt-5 pb-2 border-bottom border-gray-300">
                     @foreach ([
                         ['Identitas', 'Nama, kode, tema'],
-                        ['Waktu & Tempat', 'Tanggal dan lokasi'],
+                        ['Acara & Tempat', 'Rangkaian acara dan lokasi'],
                         ['Sasaran', 'Penanggung jawab dan target'],
                         ['Deskripsi', 'Uraian dan latar belakang'],
                         ['Tujuan', 'Tujuan dan indikator'],
@@ -82,20 +82,51 @@
                         {{-- Langkah 2: Waktu dan tempat --}}
                         <div class="flex-column" data-kt-stepper-element="content">
                             <div class="w-100">
-                                <div class="ui-stepper-section-title">Tanggal Pelaksanaan</div>
-                                <div class="ui-stepper-section-hint">Untuk kegiatan satu hari, isi tanggal mulai dan selesai dengan tanggal yang sama.</div>
-                                <div class="row g-7 mb-9">
-                                    <div class="col-md-6 col-lg-4 fv-row">
-                                        <label class="required fw-semibold fs-6 mb-2" for="event_starts_on">Tanggal Mulai</label>
-                                        <input type="text" name="starts_on" id="event_starts_on" class="form-control form-control-solid" placeholder="Pilih tanggal"
-                                            data-date-picker data-step-required data-step-label="tanggal mulai">
+                                <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+                                    <div>
+                                        <div class="ui-stepper-section-title">Rangkaian Acara</div>
+                                        <div class="ui-stepper-section-hint">Kegiatan satu hari cukup satu baris. Untuk rangkaian seperti Paskah, tambahkan satu baris per acara, misalnya Rabu Abu, Kamis Putih, Jumat Agung, sampai Pentakosta.</div>
                                     </div>
-                                    <div class="col-md-6 col-lg-4 fv-row">
-                                        <label class="required fw-semibold fs-6 mb-2" for="event_ends_on">Tanggal Selesai</label>
-                                        <input type="text" name="ends_on" id="event_ends_on" class="form-control form-control-solid" placeholder="Pilih tanggal"
-                                            data-date-picker data-date-min="#event_starts_on" data-step-required data-step-label="tanggal selesai">
-                                    </div>
+                                    <button type="button" class="btn btn-sm btn-light-primary flex-shrink-0" data-session-add>
+                                        <i class="ki-duotone ki-plus fs-4"></i> Tambah acara
+                                    </button>
                                 </div>
+                                <div class="mb-9" data-sessions></div>
+
+                                <template data-session-template>
+                                    <div class="ui-session-row" data-session-row>
+                                        <div class="row g-4">
+                                            <div class="col-md-6 fv-row">
+                                                <label class="fw-semibold fs-7 mb-1">Nama acara</label>
+                                                <input type="text" class="form-control form-control-solid" data-session-field="title" maxlength="150" placeholder="Contoh: Ibadah Jumat Agung" aria-label="Nama acara">
+                                            </div>
+                                            <div class="col-md-6 fv-row">
+                                                <label class="fw-semibold fs-7 mb-1">Tempat</label>
+                                                <input type="text" class="form-control form-control-solid" data-session-field="location" maxlength="200" placeholder="Kosongkan bila sama dengan tempat event" aria-label="Tempat acara">
+                                            </div>
+                                            <div class="col-6 col-md-3 fv-row">
+                                                <label class="required fw-semibold fs-7 mb-1">Tanggal</label>
+                                                <input type="text" class="form-control form-control-solid" data-session-field="starts_on" data-date-picker placeholder="Pilih tanggal" aria-label="Tanggal acara"
+                                                    data-step-required data-step-label="tanggal acara">
+                                            </div>
+                                            <div class="col-6 col-md-3 fv-row">
+                                                <label class="fw-semibold fs-7 mb-1">Sampai tanggal</label>
+                                                <input type="text" class="form-control form-control-solid" data-session-field="ends_on" data-date-picker placeholder="Bila lebih dari sehari" aria-label="Sampai tanggal">
+                                            </div>
+                                            <div class="col-6 col-md-2 fv-row">
+                                                <label class="fw-semibold fs-7 mb-1">Jam mulai</label>
+                                                <input type="text" class="form-control form-control-solid" data-session-field="starts_at" data-time-picker placeholder="19:00" aria-label="Jam mulai">
+                                            </div>
+                                            <div class="col-6 col-md-2 fv-row">
+                                                <label class="fw-semibold fs-7 mb-1">Jam selesai</label>
+                                                <input type="text" class="form-control form-control-solid" data-session-field="ends_at" data-time-picker placeholder="21:00" aria-label="Jam selesai">
+                                            </div>
+                                            <div class="col-md-2 d-flex align-items-end justify-content-end">
+                                                <button type="button" class="btn btn-sm btn-light-danger" data-session-remove aria-label="Hapus acara">Hapus</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
 
                                 <div class="ui-stepper-section-title">Masa Kepanitiaan</div>
                                 <div class="ui-stepper-section-hint">Rentang waktu panitia bekerja, dari pembentukan sampai LPJ selesai. Boleh diisi belakangan.</div>
@@ -112,7 +143,7 @@
                                 </div>
 
                                 <div class="ui-stepper-section-title">Tempat</div>
-                                <div class="ui-stepper-section-hint">Pilih dari daftar venue, atau tulis lokasinya bila tidak ada di daftar.</div>
+                                <div class="ui-stepper-section-hint">Tempat utama event. Pilih dari daftar venue, atau tulis lokasinya bila tidak ada di daftar. Acara yang tempatnya berbeda bisa diisi di barisnya.</div>
                                 <div class="row g-7">
                                     <div class="col-md-6 fv-row">
                                         <label class="fw-semibold fs-6 mb-2" for="event_venue">Venue</label>

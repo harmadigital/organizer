@@ -9,6 +9,8 @@ use App\Actions\Events\ChangeEventStatus;
 use App\Actions\Events\CreateDivisionsFromTemplates;
 use App\Actions\Events\SaveDivision;
 use App\Actions\Events\SaveEvent;
+use App\Actions\Finance\SaveBudgetItem;
+use App\Actions\Finance\SaveFinanceTransaction;
 use App\Actions\Library\AddLibraryItems;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Meetings\SaveMinutes;
@@ -21,7 +23,9 @@ use App\Actions\Work\SaveWorkProgram;
 use App\Enums\CommitteeRoleKind;
 use App\Enums\EventPhase;
 use App\Enums\EventStatus;
+use App\Enums\FinanceKind;
 use App\Enums\UserStatus;
+use App\Models\BudgetItem;
 use App\Models\CalendarEntry;
 use App\Models\CommitteeRole;
 use App\Models\Division;
@@ -29,6 +33,7 @@ use App\Models\DivisionTemplate;
 use App\Models\Document;
 use App\Models\Event;
 use App\Models\EventCategory;
+use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
@@ -91,6 +96,7 @@ class DemoSeeder extends Seeder
             $this->meetings($organization);
             $this->library($organization);
             $this->calendar($organization);
+            $this->finance($organization);
         });
 
         $this->command?->info('Data demo siap. Akun demo memakai kata sandi: '.self::DEMO_PASSWORD);
@@ -292,7 +298,10 @@ class DemoSeeder extends Seeder
                 ['type' => 'goal', 'description' => 'Merayakan kelahiran Kristus bersama seluruh jemaat.', 'target' => null],
                 ['type' => 'target', 'description' => 'Jemaat dewasa, remaja, dan anak.', 'target' => '800 orang'],
                 ['type' => 'indicator', 'description' => 'Kehadiran pada ibadah malam Natal.', 'target' => '700 orang'],
-            ], $organizer);
+            ], $organizer, [
+                ['title' => 'Ibadah Malam Natal', 'starts_on' => '2026-12-24', 'ends_on' => null, 'starts_at' => '19:00', 'ends_at' => '21:00', 'location' => null],
+                ['title' => 'Ibadah Natal dan Perayaan Jemaat', 'starts_on' => '2026-12-25', 'ends_on' => null, 'starts_at' => '08:00', 'ends_at' => '12:00', 'location' => null],
+            ]);
 
             $templates = DivisionTemplate::query()->forOrganization($organization)
                 ->whereIn('name', ['Seksi Acara', 'Seksi Konsumsi', 'Seksi Perlengkapan', 'Seksi Multimedia & Sound'])
@@ -532,5 +541,59 @@ class DemoSeeder extends Seeder
             'ends_at' => '18:00',
             'location' => 'Aula serbaguna',
         ], $person('Ruth Hutapea'));
+    }
+
+    /**
+     * A budget per division with rincian, some spending (one rincian over budget and one expense
+     * outside the budget) and two incomes, all kept by the Bendahara.
+     */
+    private function finance(Organization $organization): void
+    {
+        $christmas = Event::query()->forOrganization($organization)->where('code', 'DEMO-NATAL-2026')->first();
+
+        if ($christmas === null || $christmas->budgetItems()->exists()) {
+            return;
+        }
+
+        $treasurer = User::query()->where('name', 'Debora Simanjuntak')->sole();
+        $division = fn (string $name): ?int => $christmas->divisions()->where('name', $name)->value('id');
+        $saveItem = app(SaveBudgetItem::class);
+        $budget = function (string $title, ?int $divisionId, array $amount, ?BudgetItem $parent = null) use ($saveItem, $christmas, $treasurer): BudgetItem {
+            return $saveItem->handle($christmas, new BudgetItem, [
+                'title' => $title,
+                'quantity' => $amount['quantity'] ?? null,
+                'unit' => $amount['unit'] ?? null,
+                'unit_price' => $amount['unit_price'] ?? null,
+                'amount' => $amount['amount'] ?? null,
+                'notes' => null,
+            ], $divisionId, $parent?->getKey(), $treasurer);
+        };
+
+        $budget('Administrasi dan surat-menyurat', null, ['amount' => 1500000]);
+        $liturgy = $budget('Liturgi dan tata ibadah', $division('Seksi Acara'), ['amount' => 0]);
+        $printing = $budget('Cetak tata ibadah', null, ['quantity' => '800', 'unit' => 'lembar', 'unit_price' => 1500], $liturgy);
+        $budget('Bunga altar', null, ['amount' => 750000], $liturgy);
+        $rehearsal = $budget('Konsumsi gladi bersih', $division('Seksi Konsumsi'), ['amount' => 0]);
+        $budget('Nasi kotak', null, ['quantity' => '60', 'unit' => 'porsi', 'unit_price' => 25000], $rehearsal);
+        $budget('Air mineral', null, ['quantity' => '10', 'unit' => 'dus', 'unit_price' => 45000], $rehearsal);
+        $budget('Konsumsi malam Natal', $division('Seksi Konsumsi'), ['amount' => 8000000]);
+        $sound = $budget('Sewa sound system', $division('Seksi Multimedia & Sound'), ['amount' => 6000000]);
+        $decoration = $budget('Dekorasi gedung', $division('Seksi Perlengkapan'), ['amount' => 5000000]);
+
+        $saveTransaction = app(SaveFinanceTransaction::class);
+        $record = fn (FinanceKind $kind, string $date, string $description, int $amount, ?BudgetItem $item, ?int $divisionId, ?string $party) => $saveTransaction->handle($christmas, new FinanceTransaction, $kind, [
+            'occurred_on' => $date,
+            'description' => $description,
+            'amount' => $amount,
+            'party' => $party,
+            'notes' => null,
+        ], $item?->getKey(), $divisionId, [], $treasurer);
+
+        $record(FinanceKind::Income, '2026-11-02', 'Dana kegiatan dari kas gereja', 25000000, null, null, 'Majelis Jemaat');
+        $record(FinanceKind::Income, '2026-11-22', 'Persembahan khusus Natal', 7500000, null, null, 'Jemaat');
+        $record(FinanceKind::Expense, '2026-11-20', 'Cetak tata ibadah 800 lembar', 1250000, $printing, null, 'Percetakan Kasih');
+        $record(FinanceKind::Expense, '2026-11-24', 'Uang muka sewa sound system', 3000000, $sound, null, 'CV Nada');
+        $record(FinanceKind::Expense, '2026-11-25', 'Bahan dekorasi dan bunga kertas', 1800000, $decoration, null, 'Toko Dekor');
+        $record(FinanceKind::Expense, '2026-11-26', 'Es batu dan gelas plastik rapat', 150000, null, $division('Seksi Konsumsi'), null);
     }
 }

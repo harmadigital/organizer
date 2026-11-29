@@ -3,6 +3,8 @@
 namespace Tests\Feature\Events;
 
 use App\Actions\Calendar\SaveCalendarEntry;
+use App\Actions\Finance\SaveBudgetItem;
+use App\Actions\Finance\SaveFinanceTransaction;
 use App\Actions\Meetings\PostMeetingComment;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Work\AddTaskDependency;
@@ -11,8 +13,11 @@ use App\Actions\Work\PostTaskComment;
 use App\Actions\Work\SaveTask;
 use App\Actions\Work\SaveWorkProgram;
 use App\Enums\CommitteeRoleKind;
+use App\Enums\FinanceKind;
+use App\Models\BudgetItem;
 use App\Models\CalendarEntry;
 use App\Models\Event;
+use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\Organization;
 use App\Models\Task;
@@ -68,6 +73,8 @@ class EventIsolationTest extends TestCase
         $meeting = $this->app->make(SaveMeeting::class)->handle($event, new Meeting, ['title' => 'Rapat '.$suffix, 'meets_on' => '2026-12-01', 'starts_at' => '19:00'], $this->organizer);
         $meetingComment = $this->app->make(PostMeetingComment::class)->handle($meeting, $this->organizer, 'Komentar rapat '.$suffix);
         $calendarEntry = $this->app->make(SaveCalendarEntry::class)->handle($event, new CalendarEntry, ['title' => 'Kegiatan '.$suffix, 'division_id' => $division->id, 'starts_on' => '2026-12-05'], $this->organizer);
+        $budgetItem = $this->app->make(SaveBudgetItem::class)->handle($event, new BudgetItem, ['title' => 'Pos '.$suffix, 'amount' => 1000000], $division->id, null, $this->organizer);
+        $transaction = $this->app->make(SaveFinanceTransaction::class)->handle($event, new FinanceTransaction, FinanceKind::Expense, ['occurred_on' => '2026-12-01', 'description' => 'Belanja '.$suffix, 'amount' => 250000, 'party' => null, 'notes' => null], $budgetItem->id, null, [], $this->organizer);
 
         return [
             'event' => $event,
@@ -82,6 +89,8 @@ class EventIsolationTest extends TestCase
             'meeting' => $meeting,
             'meetingComment' => $meetingComment,
             'calendarEntry' => $calendarEntry,
+            'budgetItem' => $budgetItem,
+            'transaction' => $transaction,
         ];
     }
 
@@ -110,7 +119,7 @@ class EventIsolationTest extends TestCase
 
     public function test_every_event_route_is_covered(): void
     {
-        $this->assertGreaterThanOrEqual(61, count($this->eventRoutes()));
+        $this->assertGreaterThanOrEqual(71, count($this->eventRoutes()));
     }
 
     public function test_the_chair_of_one_event_reaches_nothing_of_another_event(): void
@@ -140,6 +149,8 @@ class EventIsolationTest extends TestCase
         $this->assertNotSoftDeleted($recordsOfB['document']);
         $this->assertModelExists($recordsOfB['calendarEntry']);
         $this->assertSame('Kegiatan B', $recordsOfB['calendarEntry']->fresh()->title);
+        $this->assertSame('Pos B', $recordsOfB['budgetItem']->fresh()->title);
+        $this->assertSame(250000, $recordsOfB['transaction']->fresh()->amount);
     }
 
     public function test_records_of_another_event_cannot_be_reached_through_an_event_one_manages(): void

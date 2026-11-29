@@ -2,12 +2,18 @@
 
 namespace Tests\Feature\Events;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Finance\SaveBudgetItem;
+use App\Actions\Finance\SaveFinanceTransaction;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Work\CompleteTask;
 use App\Enums\CommitteeRoleKind;
+use App\Enums\FinanceKind;
 use App\Enums\TaskStatus;
+use App\Models\BudgetItem;
 use App\Models\Division;
 use App\Models\Event;
+use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\MeetingActionItem;
 use App\Models\Task;
@@ -125,6 +131,34 @@ class EventSummaryTest extends TestCase
 
         $this->assertSame(['Seksi Konsumsi'], $report['committee']['without_coordinator']);
         $this->assertSame(['Seksi Konsumsi'], $report['committee']['without_tasks']);
+    }
+
+    public function test_the_countdown_points_at_the_next_acara_of_the_rangkaian(): void
+    {
+        $this->app->make(SaveEvent::class)->handle($this->event, ['name' => $this->event->name], [], $this->organizer, [
+            ['title' => 'Ibadah Adven', 'starts_on' => '2026-11-29', 'ends_on' => null, 'starts_at' => null, 'ends_at' => null, 'location' => null],
+            ['title' => 'Ibadah Malam Natal', 'starts_on' => '2026-12-24', 'ends_on' => null, 'starts_at' => '19:00', 'ends_at' => null, 'location' => 'Gedung gereja'],
+        ]);
+
+        $event = $this->summary($this->chair)->assertOk()->json('data.event');
+
+        $this->assertSame('23 hari lagi', $event['countdown']);
+        $this->assertSame(2, $event['sessions']);
+        $this->assertSame(['Ibadah Malam Natal', '19.00', 'Gedung gereja'], [$event['next_session']['title'], $event['next_session']['time_label'], $event['next_session']['location']]);
+    }
+
+    public function test_the_report_shows_anggaran_against_realisasi_and_what_went_over(): void
+    {
+        $pos = $this->app->make(SaveBudgetItem::class)->handle($this->event, new BudgetItem, ['title' => 'Sewa sound system', 'amount' => 3000000], $this->acara->id, null, $this->organizer);
+        $this->app->make(SaveFinanceTransaction::class)->handle($this->event, new FinanceTransaction, FinanceKind::Expense, [
+            'occurred_on' => '2026-11-30', 'description' => 'Sewa sound', 'amount' => 3500000, 'party' => null, 'notes' => null,
+        ], $pos->id, null, [], $this->organizer);
+
+        $finance = $this->summary($this->chair)->assertOk()->json('data.finance');
+
+        $this->assertSame(['Rp3.000.000', 'Rp3.500.000', 116], [$finance['totals']['planned_label'], $finance['totals']['spent_label'], $finance['totals']['percent']]);
+        $this->assertSame([['Seksi Acara', 'over']], collect($finance['divisions'])->map(fn (array $division) => [$division['name'], $division['status']['key']])->all());
+        $this->assertSame([['title' => 'Sewa sound system', 'division' => 'Seksi Acara', 'planned' => 'Rp3.000.000', 'spent' => 'Rp3.500.000']], $finance['over']);
     }
 
     public function test_the_verdict_follows_finished_work_against_the_time_used(): void

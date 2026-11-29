@@ -107,6 +107,19 @@
                             </div>
                         </div>
 
+                        <div class="card ui-panel mb-5">
+                            <div class="card-header">
+                                <div class="card-title flex-column align-items-start">
+                                    <h3 class="mb-1">Keuangan</h3>
+                                    <span class="ui-panel-description mt-0">Anggaran dibanding realisasi, dari catatan Pengurus Inti.</span>
+                                </div>
+                                <div class="card-toolbar">
+                                    <a href="#" class="btn btn-sm btn-light-primary" data-summary-finance-link>Buka Keuangan</a>
+                                </div>
+                            </div>
+                            <div class="card-body pt-3" data-summary-finance></div>
+                        </div>
+
                         <div class="row g-5">
                             <div class="col-xl-4">
                                 <div class="card ui-panel h-100">

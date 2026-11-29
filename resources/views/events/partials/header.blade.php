@@ -26,6 +26,9 @@
         @can('viewCalendar', $event)
             <a @class(['nav-link', 'active' => request()->routeIs('events.calendar', 'events.calendar.*')]) href="{{ route('events.calendar', $event) }}">Kalender</a>
         @endcan
+        @can('viewFinance', $event)
+            <a @class(['nav-link', 'active' => request()->routeIs('events.finance', 'events.finance.*')]) href="{{ route('events.finance', $event) }}">Keuangan</a>
+        @endcan
         @can('viewLibrary', $event)
             <a @class(['nav-link', 'active' => request()->routeIs('events.library', 'events.library.*')]) href="{{ route('events.library', $event) }}">Media &amp; Dokumen</a>
         @endcan

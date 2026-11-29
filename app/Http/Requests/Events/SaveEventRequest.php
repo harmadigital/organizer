@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Http\Requests\JsonFormRequest;
 use App\Models\Event;
 use App\Services\CurrentOrganization;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
  */
 class SaveEventRequest extends JsonFormRequest
 {
+    public const MAX_SESSIONS = 30;
+
     public function authorize(): bool
     {
         return true;
@@ -33,6 +36,11 @@ class SaveEventRequest extends JsonFormRequest
             'objectives' => array_values(array_filter(
                 (array) $this->input('objectives', []),
                 fn ($objective): bool => is_array($objective) && filled($objective['description'] ?? null),
+            )),
+            // Rows left completely empty are ignored; a row needs at least a name or a date.
+            'sessions' => array_values(array_filter(
+                (array) $this->input('sessions', []),
+                fn ($session): bool => is_array($session) && (filled($session['title'] ?? null) || filled($session['starts_on'] ?? null)),
             )),
         ]);
     }
@@ -58,9 +66,27 @@ class SaveEventRequest extends JsonFormRequest
             'event_category_id' => ['nullable', 'integer', $inOrganization('event_categories')],
             'theme' => ['nullable', 'string', 'max:255'],
             'subtheme' => ['nullable', 'string', 'max:255'],
-            'starts_on' => ['required', 'date'],
-            'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
-            'committee_starts_on' => ['nullable', 'date', 'before_or_equal:ends_on'],
+            'sessions' => ['required', 'array', 'min:1', 'max:'.self::MAX_SESSIONS],
+            'sessions.*.title' => ['nullable', 'string', 'max:150'],
+            'sessions.*.starts_on' => ['required', 'date_format:Y-m-d'],
+            'sessions.*.ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:sessions.*.starts_on'],
+            'sessions.*.starts_at' => ['nullable', 'date_format:H:i', 'required_with:sessions.*.ends_at'],
+            'sessions.*.ends_at' => ['nullable', 'date_format:H:i', function (string $attribute, mixed $value, Closure $fail): void {
+                $session = $this->input('sessions.'.explode('.', $attribute)[1], []);
+                $isOneDay = blank($session['ends_on'] ?? null) || ($session['ends_on'] ?? null) === ($session['starts_on'] ?? null);
+
+                if ($isOneDay && filled($session['starts_at'] ?? null) && $value <= $session['starts_at']) {
+                    $fail('Jam selesai harus setelah jam mulai.');
+                }
+            }],
+            'sessions.*.location' => ['nullable', 'string', 'max:200'],
+            'committee_starts_on' => ['nullable', 'date', function (string $attribute, mixed $value, Closure $fail): void {
+                $lastDay = collect($this->input('sessions', []))->map(fn ($session) => $session['ends_on'] ?? null ?: ($session['starts_on'] ?? null))->filter()->max();
+
+                if ($lastDay !== null && $value > $lastDay) {
+                    $fail('Masa kepanitiaan harus dimulai sebelum event berakhir.');
+                }
+            }],
             'committee_ends_on' => ['nullable', 'date', 'after_or_equal:committee_starts_on'],
             'venue_id' => ['nullable', 'integer', $inOrganization('venues')],
             'location_text' => ['nullable', 'string', 'max:255'],
@@ -85,8 +111,14 @@ class SaveEventRequest extends JsonFormRequest
         return [
             'code.regex' => 'Kode event hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung.',
             'code.unique' => 'Kode event ini sudah dipakai event lain.',
-            'ends_on.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
-            'committee_starts_on.before_or_equal' => 'Masa kepanitiaan harus dimulai sebelum event berakhir.',
+            'sessions.required' => 'Tambahkan minimal satu acara dengan tanggalnya.',
+            'sessions.max' => 'Rangkaian acara paling banyak '.self::MAX_SESSIONS.' acara.',
+            'sessions.*.starts_on.required' => 'Tanggal acara wajib diisi.',
+            'sessions.*.starts_on.date_format' => 'Pilih tanggal acara.',
+            'sessions.*.ends_on.after_or_equal' => 'Sampai tanggal tidak boleh sebelum tanggal acara.',
+            'sessions.*.starts_at.required_with' => 'Isi jam mulai bila jam selesai diisi.',
+            'sessions.*.starts_at.date_format' => 'Pilih jam mulai, misalnya 19:00.',
+            'sessions.*.ends_at.date_format' => 'Pilih jam selesai, misalnya 21:00.',
             'committee_ends_on.after_or_equal' => 'Akhir masa kepanitiaan tidak boleh sebelum awalnya.',
             'objectives.*.description.required' => 'Uraian tujuan atau indikator wajib diisi.',
         ];
@@ -103,8 +135,9 @@ class SaveEventRequest extends JsonFormRequest
             'event_category_id' => 'kategori',
             'theme' => 'tema',
             'subtheme' => 'subtema',
-            'starts_on' => 'tanggal mulai',
-            'ends_on' => 'tanggal selesai',
+            'sessions' => 'rangkaian acara',
+            'sessions.*.title' => 'nama acara',
+            'sessions.*.location' => 'tempat acara',
             'committee_starts_on' => 'awal masa kepanitiaan',
             'committee_ends_on' => 'akhir masa kepanitiaan',
             'venue_id' => 'venue',
@@ -123,7 +156,25 @@ class SaveEventRequest extends JsonFormRequest
      */
     public function eventAttributes(): array
     {
-        return $this->safe()->except('objectives');
+        return $this->safe()->except(['objectives', 'sessions']);
+    }
+
+    /**
+     * The rangkaian acara as SaveEvent takes it: an empty name becomes the event name there,
+     * an empty end date the start date.
+     *
+     * @return list<array{title: ?string, starts_on: string, ends_on: ?string, starts_at: ?string, ends_at: ?string, location: ?string}>
+     */
+    public function sessions(): array
+    {
+        return array_map(fn (array $session): array => [
+            'title' => filled($session['title'] ?? null) ? trim($session['title']) : null,
+            'starts_on' => $session['starts_on'],
+            'ends_on' => $session['ends_on'] ?? null,
+            'starts_at' => $session['starts_at'] ?? null,
+            'ends_at' => $session['ends_at'] ?? null,
+            'location' => filled($session['location'] ?? null) ? trim($session['location']) : null,
+        ], $this->validated('sessions', []));
     }
 
     /**

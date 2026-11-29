@@ -57,7 +57,7 @@ class ProvisionDefaultCommitteeRoles
                     Ability::TaskView, Ability::TaskManage, Ability::TaskWork,
                     Ability::MeetingView, Ability::DecisionManage, Ability::CoordinationView,
                     Ability::IssueView, Ability::IssueReport, Ability::IssueManage,
-                    Ability::DocumentView, Ability::AnnouncementManage,
+                    Ability::DocumentView, Ability::AnnouncementManage, Ability::FinanceManage,
                 ],
             ],
             [
@@ -66,7 +66,7 @@ class ProvisionDefaultCommitteeRoles
                     Ability::EventView, Ability::CommitteeView, Ability::ProgramView, Ability::ProgramReview,
                     Ability::TaskView, Ability::TaskManage, Ability::TaskWork, Ability::MeetingView,
                     Ability::CoordinationView, Ability::IssueView, Ability::IssueReport, Ability::IssueManage,
-                    Ability::DocumentView,
+                    Ability::DocumentView, Ability::FinanceManage,
                 ],
             ],
             [
@@ -76,7 +76,7 @@ class ProvisionDefaultCommitteeRoles
                     Ability::TaskView, Ability::TaskManage, Ability::TaskWork,
                     Ability::MeetingView, Ability::MeetingManage, Ability::MinutesPublish, Ability::DecisionManage,
                     Ability::CoordinationView, Ability::IssueView, Ability::IssueReport, Ability::IssueManage,
-                    Ability::DocumentView, Ability::DocumentManage, Ability::AnnouncementManage,
+                    Ability::DocumentView, Ability::DocumentManage, Ability::AnnouncementManage, Ability::FinanceManage,
                 ],
             ],
             [
@@ -85,7 +85,7 @@ class ProvisionDefaultCommitteeRoles
                     Ability::EventView, Ability::CommitteeView, Ability::ProgramView,
                     Ability::TaskView, Ability::TaskWork, Ability::MeetingView, Ability::CoordinationView,
                     Ability::IssueView, Ability::IssueReport, Ability::IssueManage,
-                    Ability::DocumentView, Ability::DocumentManage,
+                    Ability::DocumentView, Ability::DocumentManage, Ability::FinanceManage,
                 ],
             ],
             [

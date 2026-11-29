@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Events\CalendarController;
 use App\Http\Controllers\Events\CommitteeController;
 use App\Http\Controllers\Events\EventController;
+use App\Http\Controllers\Events\FinanceController;
 use App\Http\Controllers\Events\LibraryController;
 use App\Http\Controllers\Events\MeetingController;
 use App\Http\Controllers\Events\TaskController;
@@ -197,6 +198,21 @@ Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'or
                 Route::get('/meetings/{meeting}/pdf', 'pdf')->name('meetings.pdf');
                 Route::post('/meetings/{meeting}/comments/insert', 'postComment')->name('meetings.comments.insert');
                 Route::post('/meetings/{meeting}/comments/{comment}/delete', 'deleteComment')->name('meetings.comments.delete');
+            });
+
+            // {budgetItem} and {transaction} resolve through the event; a receipt {document} through its transaction.
+            Route::controller(FinanceController::class)->group(function () {
+                Route::get('/finance', 'index')->name('finance');
+                Route::get('/finance/export', 'export')->name('finance.export');
+                Route::post('/finance/budget/insert', 'storeBudget')->name('finance.budget.insert');
+                Route::get('/finance/budget/{budgetItem}/show', 'showBudget')->name('finance.budget.show');
+                Route::post('/finance/budget/{budgetItem}/update', 'updateBudget')->name('finance.budget.update');
+                Route::post('/finance/budget/{budgetItem}/delete', 'deleteBudget')->name('finance.budget.delete');
+                Route::post('/finance/transactions/insert', 'storeTransaction')->name('finance.transactions.insert');
+                Route::get('/finance/transactions/{transaction}/show', 'showTransaction')->name('finance.transactions.show');
+                Route::post('/finance/transactions/{transaction}/update', 'updateTransaction')->name('finance.transactions.update');
+                Route::post('/finance/transactions/{transaction}/delete', 'deleteTransaction')->name('finance.transactions.delete');
+                Route::get('/finance/transactions/{transaction}/receipts/{document}', 'receipt')->name('finance.transactions.receipt');
             });
 
             // {calendarEntry} resolves through Event::calendarEntries().

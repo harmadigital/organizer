@@ -129,7 +129,7 @@ class DivisionTest extends TestCase
         foreach ([$withKegiatan, $withMeeting] as $division) {
             $this->actingAs($this->organizer)->postJson(route('events.divisions.delete', [$this->event, $division]))
                 ->assertStatus(422)
-                ->assertJsonPath('data', 'Seksi ini masih dipakai oleh rapat, tugas, program kerja, dokumen, atau kegiatan kalender. Pindahkan atau hapus data tersebut terlebih dahulu.');
+                ->assertJsonPath('data', 'Seksi ini masih dipakai oleh rapat, tugas, program kerja, dokumen, kegiatan kalender, atau anggaran. Pindahkan atau hapus data tersebut terlebih dahulu.');
             $this->assertModelExists($division);
         }
     }

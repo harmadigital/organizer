@@ -57,6 +57,14 @@ class MyCalendarTest extends TestCase
      * @param  array<string, mixed>  $query
      * @return Collection<string, array<string, mixed>>
      */
+    /**
+     * The calendar item of the (only) acara of an event.
+     */
+    private function sessionKey(Event $event): string
+    {
+        return 'session-'.$event->sessions()->value('id');
+    }
+
     private function items(User $viewer, array $query = []): Collection
     {
         return collect($this->feed($viewer, $query)->assertOk()->json('data.items'))->keyBy('id');
@@ -96,8 +104,8 @@ class MyCalendarTest extends TestCase
         $this->assertSame('Retret Pemuda', $items['entry-'.$entry->id]['event_name']);
         $this->assertSame(route('events.calendar', $retreat), $items['entry-'.$entry->id]['entry']['calendar_url']);
         $this->assertFalse($items['entry-'.$entry->id]['entry']['can_change']);
-        $this->assertSame('Perayaan Natal 2026', $items['event-'.$this->event->id]['title']);
-        $this->assertSame('Retret Pemuda', $items['event-'.$retreat->id]['title']);
+        $this->assertSame('Perayaan Natal 2026', $items[$this->sessionKey($this->event)]['title']);
+        $this->assertSame('Retret Pemuda', $items[$this->sessionKey($retreat)]['title']);
     }
 
     public function test_events_where_i_am_only_invited_declined_or_revoked_are_left_out(): void
@@ -130,8 +138,8 @@ class MyCalendarTest extends TestCase
 
         $this->assertNotContains('meeting-'.$meeting->id, $ids);
         $this->assertNotContains('entry-'.$entry->id, $ids);
-        $this->assertNotContains('event-'.$retreat->id, $ids);
-        $this->assertContains('event-'.$this->event->id, $ids);
+        $this->assertNotContains($this->sessionKey($retreat), $ids);
+        $this->assertContains($this->sessionKey($this->event), $ids);
     }
 
     public function test_the_empty_state_shows_when_my_only_roles_have_ended(): void
@@ -154,7 +162,7 @@ class MyCalendarTest extends TestCase
 
         $this->assertNotContains('meeting-'.$meeting->id, $ids);
         $this->assertNotContains('entry-'.$entry->id, $ids);
-        $this->assertNotContains('event-'.$other->id, $ids);
+        $this->assertNotContains($this->sessionKey($other), $ids);
     }
 
     public function test_events_of_another_organization_are_left_out(): void
@@ -170,7 +178,7 @@ class MyCalendarTest extends TestCase
         $ids = $this->items($this->person)->keys();
 
         $this->assertNotContains('meeting-'.$meeting->id, $ids);
-        $this->assertNotContains('event-'.$foreign->id, $ids);
+        $this->assertNotContains($this->sessionKey($foreign), $ids);
     }
 
     public function test_summaries_in_my_calendar_name_the_event_of_each_item_once(): void
@@ -184,7 +192,7 @@ class MyCalendarTest extends TestCase
         foreach (['meeting-'.$meeting->id, 'entry-'.$entry->id, 'task-'.$task->id] as $id) {
             $this->assertContains(['label' => 'Event', 'value' => 'Perayaan Natal 2026'], $items[$id]['summary'], $id);
         }
-        $eventDay = $items['event-'.$this->event->id];
+        $eventDay = $items[$this->sessionKey($this->event)];
         $this->assertSame('Perayaan Natal 2026', $eventDay['detail_title']);
         $this->assertNotContains('Event', array_column($eventDay['summary'], 'label'));
         $this->assertSame('Buka halaman rapat', $items['meeting-'.$meeting->id]['open_label']);
@@ -214,7 +222,7 @@ class MyCalendarTest extends TestCase
         $ids = $this->items($this->person)->keys();
 
         $this->assertNotContains('meeting-'.$meeting->id, $ids);
-        $this->assertNotContains('event-'.$this->event->id, $ids);
+        $this->assertNotContains($this->sessionKey($this->event), $ids);
     }
 
     public function test_the_organization_scope_needs_events_view(): void
@@ -231,8 +239,8 @@ class MyCalendarTest extends TestCase
         $ids = $this->items($overseer, ['scope' => 'organization'])->keys();
 
         $this->assertContains('meeting-'.$meeting->id, $ids);
-        $this->assertContains('event-'.$other->id, $ids);
-        $this->assertContains('event-'.$this->event->id, $ids);
+        $this->assertContains($this->sessionKey($other), $ids);
+        $this->assertContains($this->sessionKey($this->event), $ids);
         $this->assertNotContains('task-'.$task->id, $ids);
     }
 

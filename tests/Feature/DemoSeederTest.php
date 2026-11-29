@@ -6,11 +6,13 @@ use App\Enums\EventStatus;
 use App\Enums\MembershipStatus;
 use App\Enums\TaskStatus;
 use App\Enums\UserStatus;
+use App\Models\BudgetItem;
 use App\Models\CalendarEntry;
 use App\Models\CommitteeRole;
 use App\Models\DivisionTemplate;
 use App\Models\Event;
 use App\Models\EventCategory;
+use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
@@ -48,6 +50,8 @@ class DemoSeederTest extends TestCase
             'tasks' => Task::query()->count(),
             'meetings' => Meeting::query()->count(),
             'calendar_entries' => CalendarEntry::query()->count(),
+            'budget_items' => BudgetItem::query()->count(),
+            'finance_transactions' => FinanceTransaction::query()->count(),
         ];
     }
 
@@ -69,6 +73,8 @@ class DemoSeederTest extends TestCase
             'tasks' => 14,
             'meetings' => 2,
             'calendar_entries' => 3,
+            'budget_items' => 10,
+            'finance_transactions' => 6,
         ], $this->counts());
 
         $organization = Organization::query()->sole();

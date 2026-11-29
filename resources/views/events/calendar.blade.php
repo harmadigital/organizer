@@ -11,7 +11,7 @@
             <div class="card-header">
                 <div class="card-title flex-column align-items-start">
                     <h3 class="mb-1">Kalender</h3>
-                    <span class="ui-panel-description mt-0">Rapat, tenggat tugas, hari pelaksanaan, dan kegiatan panitia. Rapat dan tugas muncul sendiri dari Rapat &amp; Notulen dan Program &amp; Tugas.</span>
+                    <span class="ui-panel-description mt-0">Acara event, rapat, tenggat tugas, dan kegiatan panitia. Rapat dan tugas muncul sendiri dari Rapat &amp; Notulen dan Program &amp; Tugas.</span>
                 </div>
                 @if ($canAdd)
                     <div class="card-toolbar">

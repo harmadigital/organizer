@@ -338,6 +338,34 @@ input.is-invalid + input.form-control,
 .ui-notice-list .ui-notice { border-bottom:1px dashed #e2e4e7; border-radius:0; }
 .ui-notice-list .ui-notice:last-child { border-bottom:0; }
 
+/* Keuangan: tabel gaya buku kas */
+.ui-finance-toolbar    { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem; border-bottom:1px solid #e2e4e7; }
+.ui-finance-filter     { display:flex; align-items:center; gap:.6rem; min-width:260px; max-width:100%; padding-bottom:.6rem; }
+.ui-finance-filter .select2-container { flex-grow:1; }
+.ui-finance-filter .select2-selection { border:1px solid #c3c4c7 !important; background:#fff !important; }
+.ui-finance-filter .select2-selection__rendered { color:#1d2327 !important; font-weight:600; }
+.ui-budget-division    { margin-bottom:2.25rem; }
+.ui-budget-division:last-child { margin-bottom:0; }
+.ui-budget-division-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
+.ui-budget-division-title { color:#1d2327; font-size:1.05rem; font-weight:700; margin:0; }
+.ui-ledger             { border:1px solid #dcdcde; border-collapse:separate; border-spacing:0; border-radius:.5rem; overflow:hidden; }
+.ui-ledger th          { background:#f3f4f6; color:#3c434a; font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.02em; padding:.7rem .75rem !important; border-bottom:1px solid #dcdcde; vertical-align:bottom; }
+.ui-ledger td          { padding:.6rem .75rem !important; border-bottom:1px solid #f0f0f1; color:#3c434a; }
+.ui-ledger tbody tr:nth-child(even) td { background:#fbfbfc; }
+.ui-ledger tbody tr:hover td { background:#f0f6fc; }
+.ui-ledger-hint        { display:block; color:#8c8f94; font-size:.68rem; font-weight:600; text-transform:none; letter-spacing:0; }
+.ui-ledger-money       { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ui-ledger-group td    { border-top:1px solid #dcdcde; }
+.ui-ledger tfoot td    { background:#f3f4f6 !important; color:#1d2327; font-weight:700; border-top:2px solid #c3c4c7; border-bottom:0; }
+.ui-ledger-carried td  { background:#fff8e5 !important; color:#1d2327; }
+.ui-pages              { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.ui-pages-current      { padding:0 .6rem; color:#3c434a; font-size:.85rem; font-weight:600; white-space:nowrap; }
+.ui-ledger tfoot .ui-ledger-balance td { background:#e9f6ef !important; border-top:1px solid #c3c4c7; font-size:1rem; }
+
+/* Rangkaian acara */
+.ui-session-row        { padding:1rem; margin-top:.9rem; border:1px solid #e2e4e7; border-radius:.6rem; background:#fbfbfc; }
+.ui-session-past .ui-task-title { color:#8c8f94; }
+
 /* Menu aksi tambahan di header ("Lainnya") */
 .ui-action-menu        { min-width:12rem; padding:.4rem; border:1px solid #e2e4e7; border-radius:.6rem; box-shadow:0 .5rem 1.5rem rgba(0,0,0,.08); }
 .ui-action-menu .dropdown-item { padding:.6rem .85rem; border-radius:.4rem; font-weight:500; }

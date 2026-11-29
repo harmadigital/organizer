@@ -1,12 +1,12 @@
 "use strict";
 
 /**
- * Tab Kalender event: hari pelaksanaan, rapat, tenggat tugas, dan kegiatan panitia.
+ * Tab Kalender event: acara event, rapat, tenggat tugas, dan kegiatan panitia.
  *
  *   - Saring per seksi (Pengurus Inti = "none").
  *   - Tambah Kegiatan (tombol, atau klik tanggal kosong di tampilan Bulan): judul, tanggal,
  *     jam, tempat; seksi, sampai tanggal, dan keterangan di "Pengaturan lainnya".
- *   - Klik jadwal apa pun membuka ringkasannya dulu. Rapat, tugas, dan hari pelaksanaan punya
+ *   - Klik jadwal apa pun membuka ringkasannya dulu. Rapat, tugas, dan acara event punya
  *     tombol "Buka halaman ..."; kegiatan punya Ubah dan Hapus bila boleh mengubahnya.
  *
  * Teks dari server dipasang lewat textContent.

@@ -118,14 +118,14 @@ class EventController extends Controller
     {
         Gate::authorize('create', Event::class);
 
-        $event = $saveEvent->handle(new Event, $request->eventAttributes(), $request->objectives(), $request->user());
+        $event = $saveEvent->handle(new Event, $request->eventAttributes(), $request->objectives(), $request->user(), $request->sessions());
 
         return $this->jsonSuccess(['id' => $event->getKey(), 'url' => route('events.overview', $event)], 201);
     }
 
     public function overview(Request $request, Event $event, DisplayTime $displayTime, TaskAuthority $work, WorkProgress $progress): View
     {
-        $event->load(['category', 'venue', 'unit', 'responsibleUser', 'objectives', 'statusHistories.actor']);
+        $event->load(['category', 'venue', 'unit', 'responsibleUser', 'objectives', 'sessions', 'statusHistories.actor']);
 
         return view('events.overview', [
             'event' => $event,
@@ -142,6 +142,7 @@ class EventController extends Controller
                 ? $event->meetings()->with('division:id,name')->where('meets_on', '>=', now($displayTime->timezone())->toDateString())->orderBy('meets_on')->orderBy('starts_at')->first()
                 : null,
             'canViewMeetings' => app(MeetingAuthority::class)->canView($request->user(), $event),
+            'today' => now($displayTime->timezone())->startOfDay(),
             ...$this->formOptions(),
         ]);
     }
@@ -185,7 +186,7 @@ class EventController extends Controller
     {
         Gate::authorize('update', $event);
 
-        $event->load(['objectives', 'responsibleUser:id,name']);
+        $event->load(['objectives', 'sessions', 'responsibleUser:id,name']);
 
         return $this->jsonSuccess([
             ...$event->only([
@@ -194,8 +195,14 @@ class EventController extends Controller
                 'description', 'background',
             ]),
             'responsible_user_id_label' => $event->responsibleUser?->name,
-            'starts_on' => $event->starts_on->toDateString(),
-            'ends_on' => $event->ends_on->toDateString(),
+            'sessions' => $event->sessions->map(fn ($session): array => [
+                'title' => $session->title,
+                'starts_on' => $session->starts_on->toDateString(),
+                'ends_on' => $session->lastsSeveralDays() ? $session->ends_on->toDateString() : null,
+                'starts_at' => $session->starts_at === null ? null : substr($session->starts_at, 0, 5),
+                'ends_at' => $session->ends_at === null ? null : substr($session->ends_at, 0, 5),
+                'location' => $session->location,
+            ]),
             'committee_starts_on' => $event->committee_starts_on?->toDateString(),
             'committee_ends_on' => $event->committee_ends_on?->toDateString(),
             'objectives' => $event->objectives->map(fn ($objective): array => [
@@ -210,7 +217,7 @@ class EventController extends Controller
     {
         Gate::authorize('update', $event);
 
-        $saveEvent->handle($event, $request->eventAttributes(), $request->objectives(), $request->user());
+        $saveEvent->handle($event, $request->eventAttributes(), $request->objectives(), $request->user(), $request->sessions());
 
         return $this->jsonSuccess(['id' => $event->getKey()]);
     }

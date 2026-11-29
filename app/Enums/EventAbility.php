@@ -46,6 +46,8 @@ enum EventAbility: string
 
     case AnnouncementManage = 'announcement.manage';
 
+    case FinanceManage = 'finance.manage';
+
     public function label(): string
     {
         return match ($this) {
@@ -74,6 +76,7 @@ enum EventAbility: string
             self::DocumentView => 'Melihat dokumen',
             self::DocumentManage => 'Mengunggah dan mengelola dokumen',
             self::AnnouncementManage => 'Membuat pengumuman',
+            self::FinanceManage => 'Menyusun anggaran dan mencatat pemasukan serta pengeluaran',
         };
     }
 
@@ -89,6 +92,7 @@ enum EventAbility: string
             self::IssueView, self::IssueReport, self::IssueManage => 'Isu & Risiko',
             self::DocumentView, self::DocumentManage => 'Dokumen',
             self::AnnouncementManage => 'Komunikasi',
+            self::FinanceManage => 'Keuangan',
         };
     }
 

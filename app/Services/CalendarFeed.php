@@ -10,6 +10,7 @@ use App\Models\CalendarEntry;
 use App\Models\Division;
 use App\Models\Event;
 use App\Models\EventMembership;
+use App\Models\EventSession;
 use App\Models\Meeting;
 use App\Models\Task;
 use App\Models\User;
@@ -254,34 +255,51 @@ class CalendarFeed
      */
     private function eventDays(Collection $events, CarbonImmutable $from, CarbonImmutable $until, bool $withEventName): array
     {
-        return $events
-            ->filter(fn (Event $event) => $event->starts_on->lt($until) && $event->ends_on->gte($from))
-            ->map(fn (Event $event) => $this->item(
-                id: 'event-'.$event->getKey(),
-                type: 'event',
-                typeLabel: 'Hari pelaksanaan',
-                title: $withEventName ? $event->name : 'Hari pelaksanaan',
-                detailTitle: $event->name,
-                start: $event->starts_on->toDateString(),
-                end: $event->ends_on->copy()->addDay()->toDateString(),
-                allDay: true,
-                url: route('events.overview', $event),
-                event: $event,
-                division: '',
-                location: null,
-                timeLabel: 'Seharian',
-                dateLabel: $this->dateLabel($event->starts_on, $event->ends_on),
-                tone: 'info',
-                summary: $this->rows([
-                    'Tanggal' => $this->dateLabel($event->starts_on, $event->ends_on),
-                    'Tempat' => $event->venue?->name ?? $event->location_text,
-                ]),
-                note: filled($event->theme)
-                    ? $this->note('Tema', $event->theme)
-                    : $this->note('Keterangan', $event->description),
-                openLabel: 'Buka halaman event',
-            ))
-            ->values()
+        return EventSession::query()
+            ->whereIn('event_id', $events->modelKeys())
+            ->where('starts_on', '<', $until->toDateString())
+            ->where('ends_on', '>=', $from->toDateString())
+            ->orderBy('starts_on')
+            ->orderBy('starts_at')
+            ->get()
+            ->map(function (EventSession $session) use ($events, $withEventName): array {
+                $event = $events[$session->event_id];
+                $startsOn = $session->starts_on->toDateString();
+                $isTimed = $session->starts_at !== null && ! $session->lastsSeveralDays();
+                $title = $withEventName && $session->title !== $event->name ? $event->name.': '.$session->title : $session->title;
+
+                return $this->item(
+                    id: 'session-'.$session->getKey(),
+                    type: 'event',
+                    typeLabel: 'Acara',
+                    title: $title,
+                    detailTitle: $session->title,
+                    start: $isTimed ? $this->moment($startsOn, $session->starts_at) : $startsOn,
+                    end: match (true) {
+                        ! $isTimed => $session->ends_on->copy()->addDay()->toDateString(),
+                        $session->ends_at !== null => $this->moment($startsOn, $session->ends_at),
+                        default => null,
+                    },
+                    allDay: ! $isTimed,
+                    url: route('events.overview', $event),
+                    event: $event,
+                    division: '',
+                    location: $session->location ?? $event->venue?->name ?? $event->location_text,
+                    timeLabel: $session->timeLabel() ?? 'Seharian',
+                    dateLabel: $session->dateLabel(),
+                    tone: 'info',
+                    summary: $this->rows([
+                        'Tanggal' => $session->dateLabel(),
+                        'Jam' => $session->timeLabel(),
+                        'Tempat' => $session->location ?? $event->venue?->name ?? $event->location_text,
+                        'Event' => $session->title !== $event->name ? $event->name : null,
+                    ]),
+                    note: filled($event->theme)
+                        ? $this->note('Tema', $event->theme)
+                        : $this->note('Keterangan', $event->description),
+                    openLabel: 'Buka halaman event',
+                );
+            })
             ->all();
     }
 

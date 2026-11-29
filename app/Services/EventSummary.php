@@ -10,6 +10,7 @@ use App\Models\Division;
 use App\Models\Document;
 use App\Models\Event;
 use App\Models\EventRoleAssignment;
+use App\Models\EventSession;
 use App\Models\Meeting;
 use App\Models\MeetingActionItem;
 use App\Models\Task;
@@ -53,6 +54,7 @@ class EventSummary
         private EventReadiness $readiness,
         private CalendarFeed $calendar,
         private DisplayTime $time,
+        private FinanceReport $finance,
     ) {}
 
     /**
@@ -97,6 +99,7 @@ class EventSummary
             'meetings' => $this->meetingFacts($event, $today),
             'committee' => $this->committeeFacts($event, $roots, $counted, $groupOf),
             'schedule' => $this->schedule($viewer, $event, $today),
+            'finance' => $this->financeFacts($event),
         ];
     }
 
@@ -105,9 +108,11 @@ class EventSummary
      */
     private function eventFacts(Event $event, CarbonImmutable $today): array
     {
-        $startsOn = CarbonImmutable::parse($event->starts_on->toDateString(), $this->time->timezone());
         $endsOn = CarbonImmutable::parse($event->ends_on->toDateString(), $this->time->timezone());
-        $daysToGo = (int) $today->diffInDays($startsOn, false);
+        $sessions = $event->sessions()->get();
+        $next = $sessions->first(fn (EventSession $session): bool => ! $session->isPast($today));
+        $nextStartsOn = $next === null ? null : CarbonImmutable::parse($next->starts_on->toDateString(), $this->time->timezone());
+        $daysToGo = $nextStartsOn === null ? null : (int) $today->diffInDays($nextStartsOn, false);
 
         return [
             'name' => $event->name,
@@ -118,13 +123,19 @@ class EventSummary
             'venue' => $event->venue?->name ?? $event->location_text,
             'target_participants' => $event->target_participants ? number_format($event->target_participants, 0, ',', '.').' orang' : null,
             'budget_target' => $event->budget_target_amount !== null ? 'Rp '.number_format($event->budget_target_amount, 0, ',', '.') : null,
+            'sessions' => $sessions->count(),
+            'next_session' => $next === null ? null : [
+                'title' => $next->title,
+                'date_label' => $next->dateLabel(),
+                'time_label' => $next->timeLabel(),
+                'location' => $next->location ?? $event->venue?->name ?? $event->location_text,
+            ],
             'days_to_go' => $daysToGo,
             'countdown' => match (true) {
+                $daysToGo === null => 'Sudah lewat '.(int) $endsOn->diffInDays($today).' hari',
                 $daysToGo > 1 => $daysToGo.' hari lagi',
                 $daysToGo === 1 => 'Besok',
-                $daysToGo === 0 => 'Hari ini',
-                $today->lte($endsOn) => 'Sedang berlangsung',
-                default => 'Sudah lewat '.(int) $endsOn->diffInDays($today).' hari',
+                default => 'Hari ini',
             },
         ];
     }
@@ -391,6 +402,59 @@ class EventSummary
             'without_coordinator' => $roots->reject(fn (Division $division): bool => in_array($division->id, $coordinated, true))->pluck('name')->values()->all(),
             'without_tasks' => $roots->reject(fn (Division $division): bool => in_array((string) $division->id, $groupsWithTasks, true))->pluck('name')->values()->all(),
             'documents' => Document::query()->where('event_id', $event->getKey())->where('kind', Document::LIBRARY)->count(),
+        ];
+    }
+
+    /**
+     * Anggaran against realisasi from FinanceReport: totals, each division with a budget or
+     * spending, and the pos or rincian that went over.
+     *
+     * @return array<string, mixed>
+     */
+    private function financeFacts(Event $event): array
+    {
+        $report = $this->finance->build($event);
+        $over = [];
+
+        foreach ($report['divisions'] as $division) {
+            foreach ($division['positions'] as $pos) {
+                foreach ([$pos, ...$pos['rincian']] as $line) {
+                    if ($line['status']['key'] === 'over') {
+                        $over[] = [
+                            'title' => $line['item']->title,
+                            'division' => $division['name'],
+                            'planned' => FinanceReport::rupiah($line['planned']),
+                            'spent' => FinanceReport::rupiah($line['spent']),
+                        ];
+                    }
+                }
+            }
+        }
+
+        return [
+            'url' => route('events.finance', $event),
+            'totals' => [
+                ...$report['totals'],
+                'planned_label' => FinanceReport::rupiah($report['totals']['planned']),
+                'spent_label' => FinanceReport::rupiah($report['totals']['spent']),
+                'income_label' => FinanceReport::rupiah($report['totals']['income']),
+                'balance_label' => FinanceReport::rupiah($report['totals']['balance']),
+                'unbudgeted_label' => FinanceReport::rupiah($report['totals']['unbudgeted']),
+            ],
+            'divisions' => collect($report['divisions'])
+                ->filter(fn (array $division): bool => $division['planned'] > 0 || $division['spent'] > 0)
+                ->map(fn (array $division): array => [
+                    'name' => $division['name'],
+                    'planned' => $division['planned'],
+                    'spent' => $division['spent'],
+                    'planned_label' => FinanceReport::rupiah($division['planned']),
+                    'spent_label' => FinanceReport::rupiah($division['spent']),
+                    'percent' => $division['percent'],
+                    'status' => $division['status'],
+                ])
+                ->values()
+                ->all(),
+            'over' => array_slice($over, 0, 8),
         ];
     }
 

@@ -20,18 +20,34 @@ class SaveEvent
     ) {}
 
     /**
-     * Create or update an event with its goals, targets and success indicators.
+     * Create or update an event with its rangkaian acara, goals, targets and success indicators.
+     *
+     * The event's starts_on and ends_on always follow its acara: the first and the last day.
+     * An acara without a name takes the event name. Without $sessions an existing event keeps
+     * its acara, and a new one gets a single acara from starts_on and ends_on.
      *
      * A new event starts as a draft and takes its own copy of the organization's
      * committee role rules, so later changes to those defaults do not touch it.
      *
      * @param  array<string, mixed>  $attributes
      * @param  list<array{type: string, description: string, target: ?string}>  $objectives
+     * @param  list<array{title: ?string, starts_on: string, ends_on: ?string, starts_at: ?string, ends_at: ?string, location: ?string}>|null  $sessions
      */
-    public function handle(Event $event, array $attributes, array $objectives, User $actor): Event
+    public function handle(Event $event, array $attributes, array $objectives, User $actor, ?array $sessions = null): Event
     {
-        return DB::transaction(function () use ($event, $attributes, $objectives, $actor): Event {
+        return DB::transaction(function () use ($event, $attributes, $objectives, $actor, $sessions): Event {
             $isNew = ! $event->exists;
+
+            if ($sessions === null && $isNew) {
+                $sessions = [['title' => null, 'starts_on' => $attributes['starts_on'], 'ends_on' => $attributes['ends_on'] ?? null, 'starts_at' => null, 'ends_at' => null, 'location' => null]];
+            }
+
+            if ($sessions !== null) {
+                $sessions = $this->normalizeSessions($sessions, (string) ($attributes['name'] ?? $event->name));
+                $attributes['starts_on'] = collect($sessions)->min('starts_on');
+                $attributes['ends_on'] = collect($sessions)->max('ends_on');
+            }
+
             $organization = $this->organization->get();
 
             if ($isNew) {
@@ -45,10 +61,17 @@ class SaveEvent
             $changed = $event->getDirty();
             $before = $isNew ? [] : Arr::only($event->getRawOriginal(), array_keys($changed));
             $objectivesBefore = $isNew ? [] : $this->objectivesOf($event);
+            $sessionsBefore = $isNew ? [] : $this->sessionsOf($event);
 
             $event->save();
             $this->syncObjectives($event, $objectives);
             $objectivesAfter = $this->objectivesOf($event);
+
+            if ($sessions !== null) {
+                $this->syncSessions($event, $sessions);
+            }
+
+            $sessionsAfter = $this->sessionsOf($event);
 
             if ($isNew) {
                 $this->copyRoleRules($event);
@@ -60,12 +83,12 @@ class SaveEvent
                 ]);
             }
 
-            if ($isNew || $changed !== [] || $objectivesBefore !== $objectivesAfter) {
+            if ($isNew || $changed !== [] || $objectivesBefore !== $objectivesAfter || $sessionsBefore !== $sessionsAfter) {
                 $this->audit->record(
                     action: 'events.'.($isNew ? 'created' : 'updated'),
                     auditable: $event,
-                    before: $isNew ? [] : [...$before, 'objectives' => $objectivesBefore],
-                    after: [...$changed, 'objectives' => $objectivesAfter],
+                    before: $isNew ? [] : [...$before, 'objectives' => $objectivesBefore, 'sessions' => $sessionsBefore],
+                    after: [...$changed, 'objectives' => $objectivesAfter, 'sessions' => $sessionsAfter],
                     eventId: $event->getKey(),
                     organizationId: $event->organization_id,
                     actor: $actor,
@@ -74,6 +97,62 @@ class SaveEvent
 
             return $event;
         });
+    }
+
+    /**
+     * Names, end dates and times as they are stored, in date order.
+     *
+     * @param  list<array{title: ?string, starts_on: string, ends_on: ?string, starts_at: ?string, ends_at: ?string, location: ?string}>  $sessions
+     * @return list<array{title: string, starts_on: string, ends_on: string, starts_at: ?string, ends_at: ?string, location: ?string}>
+     */
+    private function normalizeSessions(array $sessions, string $eventName): array
+    {
+        return collect($sessions)
+            ->map(function (array $session) use ($eventName): array {
+                $endsOn = filled($session['ends_on'] ?? null) ? $session['ends_on'] : $session['starts_on'];
+                $isOneDay = $endsOn === $session['starts_on'];
+
+                return [
+                    'title' => mb_substr(filled($session['title'] ?? null) ? $session['title'] : $eventName, 0, 150),
+                    'starts_on' => $session['starts_on'],
+                    'ends_on' => $endsOn,
+                    'starts_at' => filled($session['starts_at'] ?? null) ? substr($session['starts_at'], 0, 5) : null,
+                    'ends_at' => $isOneDay && filled($session['ends_at'] ?? null) ? substr($session['ends_at'], 0, 5) : null,
+                    'location' => $session['location'] ?? null,
+                ];
+            })
+            ->sortBy(fn (array $session): string => $session['starts_on'].' '.($session['starts_at'] ?? ''))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<array{title: string, starts_on: string, ends_on: string, starts_at: ?string, ends_at: ?string, location: ?string}>  $sessions
+     */
+    private function syncSessions(Event $event, array $sessions): void
+    {
+        $event->sessions()->delete();
+
+        foreach ($sessions as $position => $session) {
+            $event->sessions()->create([...$session, 'sort_order' => $position]);
+        }
+    }
+
+    /**
+     * @return list<array{title: string, starts_on: string, ends_on: string, starts_at: ?string, ends_at: ?string, location: ?string}>
+     */
+    private function sessionsOf(Event $event): array
+    {
+        return $event->sessions()->get()
+            ->map(fn ($session): array => [
+                'title' => $session->title,
+                'starts_on' => $session->starts_on->toDateString(),
+                'ends_on' => $session->ends_on->toDateString(),
+                'starts_at' => $session->starts_at === null ? null : substr($session->starts_at, 0, 5),
+                'ends_at' => $session->ends_at === null ? null : substr($session->ends_at, 0, 5),
+                'location' => $session->location,
+            ])
+            ->all();
     }
 
     /**

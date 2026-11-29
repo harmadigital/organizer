@@ -3,6 +3,7 @@
 namespace Tests\Feature\Calendar;
 
 use App\Actions\Calendar\SaveCalendarEntry;
+use App\Actions\Events\SaveEvent;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Meetings\SaveMinutes;
 use App\Actions\Work\CompleteTask;
@@ -66,6 +67,14 @@ class EventCalendarTest extends TestCase
      * @param  array<string, mixed>  $query
      * @return Collection<string, array<string, mixed>>
      */
+    /**
+     * The calendar item of the (only) acara of an event.
+     */
+    private function sessionKey(Event $event): string
+    {
+        return 'session-'.$event->sessions()->value('id');
+    }
+
     private function items(User $viewer, array $query = []): Collection
     {
         return collect($this->feed($viewer, $query)->assertOk()->json('data.items'))->keyBy('id');
@@ -139,9 +148,9 @@ class EventCalendarTest extends TestCase
         $this->assertSame('Seksi Acara', $taskItem['division']);
         $this->assertSame('warning', $taskItem['tone']);
 
-        $eventItem = $items['event-'.$this->event->id];
+        $eventItem = $items[$this->sessionKey($this->event)];
         $this->assertSame(route('events.overview', $this->event), $eventItem['url']);
-        $this->assertSame('Hari pelaksanaan', $eventItem['title']);
+        $this->assertSame($this->event->name, $eventItem['title']);
         $this->assertSame($this->event->name, $eventItem['detail_title']);
         $this->assertSame(['2026-12-24', '2026-12-26'], [$eventItem['start'], $eventItem['end']]);
 
@@ -193,12 +202,12 @@ class EventCalendarTest extends TestCase
 
         $items = $this->items($this->member, ['start' => '2026-12-25', 'end' => '2027-01-04']);
 
-        $this->assertSame(['2026-12-24', '2026-12-26'], [$items['event-'.$this->event->id]['start'], $items['event-'.$this->event->id]['end']]);
+        $this->assertSame(['2026-12-24', '2026-12-26'], [$items[$this->sessionKey($this->event)]['start'], $items[$this->sessionKey($this->event)]['end']]);
         $this->assertSame(['2026-12-27', '2027-01-03', true], [$items['entry-'.$entry->id]['start'], $items['entry-'.$entry->id]['end'], $items['entry-'.$entry->id]['all_day']]);
 
         $later = $this->items($this->member, ['start' => '2027-01-01', 'end' => '2027-01-08']);
         $this->assertTrue($later->has('entry-'.$entry->id));
-        $this->assertFalse($later->has('event-'.$this->event->id));
+        $this->assertFalse($later->has($this->sessionKey($this->event)));
     }
 
     public function test_cancelled_tasks_and_tasks_without_a_deadline_are_not_shown(): void
@@ -338,11 +347,28 @@ class EventCalendarTest extends TestCase
         $this->assertStringEndsWith('…', $text);
     }
 
+    public function test_each_acara_of_a_rangkaian_is_its_own_calendar_item(): void
+    {
+        $this->app->make(SaveEvent::class)->handle($this->event, ['name' => $this->event->name], [], $this->organizer, [
+            ['title' => 'Ibadah Malam Natal', 'starts_on' => '2026-12-24', 'ends_on' => null, 'starts_at' => '19:00', 'ends_at' => '21:00', 'location' => 'Gedung gereja'],
+            ['title' => 'Natal Anak', 'starts_on' => '2026-12-27', 'ends_on' => null, 'starts_at' => null, 'ends_at' => null, 'location' => null],
+        ]);
+
+        $acara = $this->items($this->member, ['start' => '2026-12-01', 'end' => '2027-01-01'])->where('type', 'event')->values();
+
+        $this->assertSame(['Ibadah Malam Natal', 'Natal Anak'], $acara->pluck('title')->all());
+        $this->assertSame(['2026-12-24T19:00:00', '2026-12-24T21:00:00', false], [$acara[0]['start'], $acara[0]['end'], $acara[0]['all_day']]);
+        $this->assertSame(['2026-12-27', '2026-12-28', true], [$acara[1]['start'], $acara[1]['end'], $acara[1]['all_day']]);
+        $this->assertSame('Acara', $acara[0]['type_label']);
+        $this->assertContains(['label' => 'Tempat', 'value' => 'Gedung gereja'], $acara[0]['summary']);
+        $this->assertContains(['label' => 'Event', 'value' => $this->event->name], $acara[0]['summary']);
+    }
+
     public function test_the_event_day_summary_shows_the_date_place_and_theme_without_the_event_name(): void
     {
         $this->event->forceFill(['theme' => 'Damai di bumi', 'location_text' => 'Gedung gereja'])->save();
 
-        $item = $this->items($this->member)['event-'.$this->event->id];
+        $item = $this->items($this->member)[$this->sessionKey($this->event)];
 
         $this->assertSame([
             'Tanggal' => 'Kamis, 24 Desember 2026 – Jumat, 25 Desember 2026',
@@ -434,7 +460,7 @@ class EventCalendarTest extends TestCase
 
         $this->assertContains('entry-'.$own->id, $ids);
         $this->assertContains('meeting-'.$child->id, $ids);
-        $this->assertContains('event-'.$this->event->id, $ids);
+        $this->assertContains($this->sessionKey($this->event), $ids);
         $this->assertNotContains('task-'.$other->id, $ids);
         $this->assertNotContains('meeting-'.$core->id, $ids);
     }
@@ -449,7 +475,7 @@ class EventCalendarTest extends TestCase
 
         $this->assertContains('meeting-'.$core->id, $ids);
         $this->assertContains('task-'.$coreTask->id, $ids);
-        $this->assertContains('event-'.$this->event->id, $ids);
+        $this->assertContains($this->sessionKey($this->event), $ids);
         $this->assertNotContains('entry-'.$division->id, $ids);
     }
 

@@ -1,5 +1,5 @@
 {{--
-    Ringkasan satu jadwal kalender (hari pelaksanaan, rapat, tenggat tugas, atau kegiatan),
+    Ringkasan satu jadwal kalender (acara event, rapat, tenggat tugas, atau kegiatan),
     diisi dari item kalender lewat textContent oleh OrganizerCalendar.fillItemDetail.
     Baris, catatan, dan label disusun server (CalendarFeed). Tombol ke halamannya tampil bila
     jadwal itu punya halaman; Ubah dan Hapus hanya untuk kegiatan yang boleh diubah.

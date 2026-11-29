@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\EventStatus;
 use App\Enums\MembershipStatus;
+use App\Models\BudgetItem;
 use App\Models\CalendarEntry;
 use App\Models\CommitteeRole;
 use App\Models\Division;
@@ -13,6 +14,7 @@ use App\Models\Event;
 use App\Models\EventCategory;
 use App\Models\EventMembership;
 use App\Models\EventRoleAssignment;
+use App\Models\FinanceTransaction;
 use App\Models\Meeting;
 use App\Models\Organization;
 use App\Models\OrganizationUnit;
@@ -145,6 +147,8 @@ class AppServiceProvider extends ServiceProvider
             'task' => Task::class,
             'document' => Document::class,
             'calendar_entry' => CalendarEntry::class,
+            'budget_item' => BudgetItem::class,
+            'finance_transaction' => FinanceTransaction::class,
         ]);
     }
 }

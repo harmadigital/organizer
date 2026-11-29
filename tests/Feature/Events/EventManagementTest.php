@@ -35,8 +35,9 @@ class EventManagementTest extends TestCase
         return [
             'name' => 'Perayaan Natal 2026',
             'theme' => 'Damai di Bumi',
-            'starts_on' => '2026-12-24',
-            'ends_on' => '2026-12-25',
+            'sessions' => [
+                ['title' => '', 'starts_on' => '2026-12-24', 'ends_on' => '2026-12-25', 'starts_at' => '', 'ends_at' => '', 'location' => ''],
+            ],
             'target_participants' => '1.200',
             'budget_target_amount' => 'Rp 75.000.000',
             'objectives' => [
@@ -96,17 +97,64 @@ class EventManagementTest extends TestCase
     {
         $foreignVenue = Venue::factory()->create(['organization_id' => Organization::factory()->create()->id]);
 
-        $this->actingAs($this->organizer)->postJson(route('events.insert'), $this->payload([
+        $errors = $this->actingAs($this->organizer)->postJson(route('events.insert'), $this->payload([
             'name' => '',
-            'ends_on' => '2026-12-20',
+            'sessions' => [['title' => 'Ibadah', 'starts_on' => '2026-12-24', 'ends_on' => '2026-12-20']],
             'venue_id' => $foreignVenue->id,
             'committee_starts_on' => '2027-01-01',
             'objectives' => [['type' => 'wish', 'description' => 'x']],
         ]))
             ->assertStatus(422)
             ->assertJsonPath('errors.name.0', 'Kolom nama event wajib diisi.')
-            ->assertJsonPath('errors.ends_on.0', 'Tanggal selesai tidak boleh sebelum tanggal mulai.')
-            ->assertJsonStructure(['errors' => ['venue_id', 'committee_starts_on', 'objectives.0.type']]);
+            ->assertJsonStructure(['errors' => ['venue_id', 'committee_starts_on', 'objectives.0.type']])
+            ->json('errors');
+
+        $this->assertSame('Sampai tanggal tidak boleh sebelum tanggal acara.', $errors['sessions.0.ends_on'][0]);
+
+        $this->assertSame(0, Event::query()->count());
+    }
+
+    public function test_an_event_holds_a_rangkaian_acara_and_its_dates_follow_the_acara(): void
+    {
+        $this->actingAs($this->organizer)->postJson(route('events.insert'), $this->payload([
+            'name' => 'Paskah 2027',
+            'sessions' => [
+                ['title' => 'Jumat Agung', 'starts_on' => '2027-03-26', 'starts_at' => '09:00', 'ends_at' => '11:00'],
+                ['title' => 'Rabu Abu', 'starts_on' => '2027-02-10', 'starts_at' => '19:00', 'location' => 'Kapel'],
+                ['title' => '', 'starts_on' => '', 'ends_on' => ''],
+                ['title' => 'Pentakosta', 'starts_on' => '2027-05-16'],
+                ['title' => '', 'starts_on' => '2027-03-28'],
+            ],
+        ]))->assertCreated();
+
+        $event = Event::query()->sole();
+        $this->assertSame(['2027-02-10', '2027-05-16'], [$event->starts_on->toDateString(), $event->ends_on->toDateString()]);
+        $this->assertSame('EVT-2027-001', $event->code);
+        $this->assertSame(
+            [['Rabu Abu', '19.00', 'Kapel'], ['Jumat Agung', '09.00–11.00', null], ['Paskah 2027', null, null], ['Pentakosta', null, null]],
+            $event->sessions->map(fn ($session) => [$session->title, $session->timeLabel(), $session->location])->all(),
+        );
+        $this->assertSame(4, count(AuditLog::query()->where('action', 'events.created')->sole()->after['sessions']));
+
+        $this->actingAs($this->organizer)->get(route('events.overview', $event))
+            ->assertOk()
+            ->assertSee('Rangkaian Acara')
+            ->assertSee('4 acara')
+            ->assertSee('Rabu, 10 Februari 2027');
+    }
+
+    public function test_every_event_needs_at_least_one_acara_with_a_date(): void
+    {
+        $errors = $this->actingAs($this->organizer)->postJson(route('events.insert'), $this->payload([
+            'sessions' => [['title' => 'Jumat Agung', 'starts_on' => '', 'starts_at' => '10:00', 'ends_at' => '09:00']],
+        ]))->assertStatus(422)->json('errors');
+
+        $this->assertSame('Tanggal acara wajib diisi.', $errors['sessions.0.starts_on'][0]);
+        $this->assertSame('Jam selesai harus setelah jam mulai.', $errors['sessions.0.ends_at'][0]);
+
+        $this->actingAs($this->organizer)->postJson(route('events.insert'), $this->payload(['sessions' => []]))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.sessions.0', 'Tambahkan minimal satu acara dengan tanggalnya.');
 
         $this->assertSame(0, Event::query()->count());
     }
@@ -142,7 +190,8 @@ class EventManagementTest extends TestCase
 
         $this->actingAs($this->organizer)->getJson(route('events.show', $event))
             ->assertOk()
-            ->assertJsonPath('data.starts_on', '2026-12-24')
+            ->assertJsonPath('data.sessions.0.starts_on', '2026-12-24')
+            ->assertJsonPath('data.sessions.0.ends_on', '2026-12-25')
             ->assertJsonPath('data.code', $event->code);
     }
 
@@ -165,10 +214,11 @@ class EventManagementTest extends TestCase
         $this->assertSame(5, substr_count($html, 'data-kt-stepper-element="content"'));
         $this->assertStringContainsString('id="kt_event_stepper"', $html);
         $this->assertSame(4, substr_count($html, 'data-date-picker'));
-        $this->assertStringContainsString('data-date-min="#event_starts_on"', $html);
+        $this->assertSame(2, substr_count($html, 'data-time-picker'));
+        $this->assertStringContainsString('data-session-template', $html);
         $this->assertStringContainsString('data-date-min="#event_committee_starts_on"', $html);
         $this->assertStringNotContainsString('type="date"', $html);
-        $this->assertSame(3, substr_count($html, 'data-step-required'));
+        $this->assertSame(2, substr_count($html, 'data-step-required'));
     }
 
     public function test_the_list_page_shows_invitations_and_the_events_one_serves_in(): void

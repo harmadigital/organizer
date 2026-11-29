@@ -43,6 +43,45 @@
                         </div>
                     </div>
 
+                    @php($nextSession = $event->sessions->first(fn ($session) => ! $session->isPast($today)))
+                    <div class="card ui-panel" data-event-sessions>
+                        <div class="card-header">
+                            <div class="card-title flex-column align-items-start">
+                                <h3 class="mb-1">Rangkaian Acara</h3>
+                                <span class="ui-panel-description mt-0">{{ $event->sessions->count() }} acara · {{ $event->dateRangeLabel() }}</span>
+                            </div>
+                        </div>
+                        <div class="card-body pt-2">
+                            @foreach ($event->sessions as $session)
+                                <div @class(['ui-meeting-row', 'ui-session-past' => $session->isPast($today)]) data-event-session>
+                                    <div @class(['ui-meeting-date', 'ui-meeting-date--past' => $session->isPast($today)])>
+                                        <span class="ui-meeting-day">{{ $session->starts_on->format('j') }}</span>
+                                        <span class="ui-meeting-month">{{ $session->starts_on->locale('id')->translatedFormat('M') }}</span>
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="ui-task-title">
+                                            {{ $session->title }}
+                                            @if ($session->isToday($today))
+                                                <span class="badge badge-light-success ms-1">Hari ini</span>
+                                            @elseif ($nextSession?->is($session))
+                                                <span class="badge badge-light-primary ms-1">Berikutnya</span>
+                                            @elseif ($session->isPast($today))
+                                                <span class="badge badge-light ms-1">Sudah lewat</span>
+                                            @endif
+                                        </div>
+                                        <div class="ui-task-meta">
+                                            <span>{{ $session->dateLabel() }}</span>
+                                            @if ($session->timeLabel())
+                                                <span>{{ $session->timeLabel() }}</span>
+                                            @endif
+                                            <span>{{ $session->location ?? $event->venue?->name ?? $event->location_text ?? '' }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
                     <div class="card ui-panel">
                         <div class="card-header">
                             <div class="card-title"><h3>Tujuan, Sasaran, dan Indikator</h3></div>

@@ -130,6 +130,36 @@ class Event extends Model
     }
 
     /**
+     * Pos anggaran and rincian. Route parameter {budgetItem} is resolved through this relation.
+     *
+     * @return HasMany<BudgetItem, $this>
+     */
+    public function budgetItems(): HasMany
+    {
+        return $this->hasMany(BudgetItem::class);
+    }
+
+    /**
+     * Income and expenses. Route parameter {transaction} is resolved through this relation.
+     *
+     * @return HasMany<FinanceTransaction, $this>
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(FinanceTransaction::class);
+    }
+
+    /**
+     * The rangkaian acara, in date order.
+     *
+     * @return HasMany<EventSession, $this>
+     */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(EventSession::class)->orderBy('starts_on')->orderBy('starts_at')->orderBy('sort_order');
+    }
+
+    /**
      * @return HasMany<EventObjective, $this>
      */
     public function objectives(): HasMany

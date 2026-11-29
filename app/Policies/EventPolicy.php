@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\User;
 use App\Services\CalendarAuthority;
 use App\Services\EventAccess;
+use App\Services\FinanceAuthority;
 use App\Services\LibraryAuthority;
 use App\Services\MeetingAuthority;
 use App\Services\TaskAuthority;
@@ -20,6 +21,7 @@ class EventPolicy
         private MeetingAuthority $meetings,
         private LibraryAuthority $library,
         private CalendarAuthority $calendar,
+        private FinanceAuthority $finance,
     ) {}
 
     public function create(User $user): bool
@@ -99,6 +101,14 @@ class EventPolicy
     public function viewCalendar(User $user, Event $event): bool
     {
         return $this->calendar->canView($user, $event);
+    }
+
+    /**
+     * The "Keuangan" tab: every active member reads the budget and the money in and out.
+     */
+    public function viewFinance(User $user, Event $event): bool
+    {
+        return $this->finance->canView($user, $event);
     }
 
     /**

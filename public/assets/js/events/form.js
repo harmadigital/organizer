@@ -2,7 +2,8 @@
 
 /**
  * Form tambah/ubah event (#kt_modal_event) berupa stepper Metronic (KTStepper), lima langkah
- * per kategori, termasuk baris tujuan, sasaran, dan indikator.
+ * per kategori, termasuk baris rangkaian acara (minimal satu) dan baris tujuan, sasaran, dan
+ * indikator.
  *
  *   EventForm.openForCreate(url, onSaved);
  *   EventForm.openForEdit(showUrl, updateUrl, onSaved);
@@ -23,6 +24,8 @@ var EventForm = (function () {
     var submitButton = form.querySelector('[data-event-form-submit]');
     var objectivesContainer = form.querySelector('[data-objectives]');
     var template = form.querySelector('[data-objective-template]');
+    var sessionsContainer = form.querySelector('[data-sessions]');
+    var sessionTemplate = form.querySelector('[data-session-template]');
     var modal = new bootstrap.Modal(modalElement);
     var stepper = new KTStepper(stepperElement);
     var steps = Array.from(form.querySelectorAll('[data-kt-stepper-element="content"]'));
@@ -70,6 +73,39 @@ var EventForm = (function () {
     };
 
     /**
+     * Baris acara dinamai sessions[0][title], sessions[1][title], dan seterusnya. Tombol Hapus
+     * disembunyikan bila tinggal satu baris, karena event selalu punya minimal satu acara.
+     */
+    var renumberSessions = function () {
+        var rows = sessionsContainer.querySelectorAll('[data-session-row]');
+
+        rows.forEach(function (row, index) {
+            row.querySelectorAll('[data-session-field]').forEach(function (field) {
+                field.name = 'sessions[' + index + '][' + field.dataset.sessionField + ']';
+            });
+            row.querySelector('[data-session-remove]').classList.toggle('invisible', rows.length === 1);
+        });
+    };
+
+    var addSession = function (session) {
+        var row = sessionTemplate.content.firstElementChild.cloneNode(true);
+
+        sessionsContainer.appendChild(row);
+        OrganizerDatePicker.init(row);
+        renumberSessions();
+
+        if (session) {
+            row.querySelector('[data-session-field="title"]').value = session.title || '';
+            row.querySelector('[data-session-field="location"]').value = session.location || '';
+            ['starts_on', 'ends_on', 'starts_at', 'ends_at'].forEach(function (name) {
+                OrganizerDatePicker.setValue(row.querySelector('[data-session-field="' + name + '"]'), session[name] || '');
+            });
+        }
+
+        return row;
+    };
+
+    /**
      * Field wajib di satu langkah, dengan pesan yang sama seperti pesan server.
      *
      * @return {Object} errors per nama field; kosong bila langkah ini lengkap
@@ -83,12 +119,14 @@ var EventForm = (function () {
             }
         });
 
-        var startsOn = form.elements.starts_on.value;
-        var endsOn = form.elements.ends_on.value;
+        steps[stepIndex].querySelectorAll('[data-session-row]').forEach(function (row) {
+            var startsOn = row.querySelector('[data-session-field="starts_on"]');
+            var endsOn = row.querySelector('[data-session-field="ends_on"]');
 
-        if (steps[stepIndex].contains(form.elements.ends_on) && startsOn && endsOn && endsOn < startsOn) {
-            errors.ends_on = ['Tanggal selesai tidak boleh sebelum tanggal mulai.'];
-        }
+            if (startsOn.value && endsOn.value && endsOn.value < startsOn.value) {
+                errors[endsOn.name] = ['Sampai tanggal tidak boleh sebelum tanggal acara.'];
+            }
+        });
 
         return errors;
     };
@@ -107,6 +145,7 @@ var EventForm = (function () {
         OrganizerHttp.clearFieldErrors(form);
         OrganizerDatePicker.clearAll(form);
         objectivesContainer.replaceChildren();
+        sessionsContainer.replaceChildren();
         form.querySelectorAll('select[data-control="select2"]').forEach(function (select) {
             $(select).val('').trigger('change');
         });
@@ -138,6 +177,11 @@ var EventForm = (function () {
 
         form.querySelectorAll('[data-number-input]').forEach(formatNumber);
         (event.objectives || []).forEach(addObjective);
+        (event.sessions || []).forEach(addSession);
+
+        if (sessionsContainer.children.length === 0) {
+            addSession(null);
+        }
     };
 
     var open = function (title, editing) {
@@ -193,6 +237,19 @@ var EventForm = (function () {
         addObjective(null);
     });
 
+    form.querySelector('[data-session-add]').addEventListener('click', function () {
+        addSession(null).querySelector('[data-session-field="title"]').focus();
+    });
+
+    sessionsContainer.addEventListener('click', function (clickEvent) {
+        var removeButton = clickEvent.target.closest('[data-session-remove]');
+
+        if (removeButton && sessionsContainer.children.length > 1) {
+            removeButton.closest('[data-session-row]').remove();
+            renumberSessions();
+        }
+    });
+
     objectivesContainer.addEventListener('click', function (clickEvent) {
         var removeButton = clickEvent.target.closest('[data-objective-remove]');
 
@@ -210,6 +267,7 @@ var EventForm = (function () {
 
     var save = function () {
         renumberObjectives();
+        renumberSessions();
 
         OrganizerHttp.submit(form, submitButton, { url: submitUrl }).then(function (data) {
             modal.hide();
@@ -244,6 +302,7 @@ var EventForm = (function () {
             submitUrl = url;
             afterSave = onSaved;
             addObjective({ type: 'goal', description: '', target: '' });
+            addSession(null);
             open('Tambah Event', false);
         },
         openForEdit: function (showUrl, updateUrl, onSaved) {
