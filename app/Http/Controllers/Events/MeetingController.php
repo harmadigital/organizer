@@ -3,21 +3,25 @@
 namespace App\Http\Controllers\Events;
 
 use App\Actions\Meetings\DeleteMeeting;
+use App\Actions\Meetings\DiscardMinutesDraft;
 use App\Actions\Meetings\MarkAttendance;
 use App\Actions\Meetings\PostMeetingComment;
 use App\Actions\Meetings\SaveMeeting;
 use App\Actions\Meetings\SaveMinutes;
+use App\Actions\Meetings\SaveMinutesDraft;
 use App\Enums\MembershipStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Meetings\MarkAttendanceRequest;
 use App\Http\Requests\Meetings\PostMeetingCommentRequest;
 use App\Http\Requests\Meetings\SaveMeetingRequest;
+use App\Http\Requests\Meetings\SaveMinutesDraftRequest;
 use App\Http\Requests\Meetings\SaveMinutesRequest;
 use App\Models\Division;
 use App\Models\Event;
 use App\Models\EventMembership;
 use App\Models\Meeting;
 use App\Models\MeetingComment;
+use App\Models\MeetingMinutesDraft;
 use App\Services\DisplayTime;
 use App\Services\MeetingAuthority;
 use App\Services\MinutesPdf;
@@ -107,7 +111,43 @@ class MeetingController extends Controller
             'attendanceClosesAt' => $meeting->attendanceClosesAt($this->time->timezone()),
             'minutesHtml' => app(RichText::class)->sanitize($meeting->minutes),
             'presentIds' => $presentIds,
+            'draft' => $canManage ? $this->draftOf($event, $meeting) : null,
         ]);
+    }
+
+    /**
+     * The unpublished draft of the minutes as the form needs it, for those who may write them.
+     *
+     * @return array{body: string, decisions: list<string>, action_items: list<array{title: ?string, owner_membership_id: ?int, owner_label: ?string, due_on: ?string}>, saved_label: string}|null
+     */
+    private function draftOf(Event $event, Meeting $meeting): ?array
+    {
+        $draft = $meeting->minutesDraft()->with('editor:id,name')->first();
+
+        if (! $draft instanceof MeetingMinutesDraft) {
+            return null;
+        }
+
+        $owners = $event->memberships()
+            ->whereKey(collect($draft->action_items)->pluck('owner_membership_id')->filter()->all())
+            ->with('user:id,name')
+            ->get()
+            ->mapWithKeys(fn (EventMembership $membership): array => [$membership->id => $membership->user->name]);
+
+        return [
+            'body' => (string) $draft->body,
+            'decisions' => $draft->decisions,
+            'action_items' => array_map(fn (array $item): array => [
+                ...$item,
+                'owner_label' => $owners->get($item['owner_membership_id'] ?? 0),
+            ], $draft->action_items),
+            'saved_label' => $this->draftSavedLabel($draft),
+        ];
+    }
+
+    private function draftSavedLabel(MeetingMinutesDraft $draft): string
+    {
+        return 'Draf tersimpan '.$this->time->format($draft->updated_at, 'j M Y H.i').($draft->editor ? ' oleh '.$draft->editor->name : '');
     }
 
     /**
@@ -160,6 +200,32 @@ class MeetingController extends Controller
         );
 
         return $this->jsonSuccess(['tasks_created' => $tasksCreated]);
+    }
+
+    /**
+     * Keep the unfinished minutes form; nothing is published.
+     */
+    public function saveMinutesDraft(SaveMinutesDraftRequest $request, Event $event, Meeting $meeting, SaveMinutesDraft $save): JsonResponse
+    {
+        $draft = $save->handle(
+            $meeting,
+            $request->validated('minutes'),
+            $request->validated('decisions') ?? [],
+            $request->draftActionItems(),
+            (int) $request->validated('minutes_version'),
+            $request->user(),
+        );
+
+        return $this->jsonSuccess(['saved_label' => $this->draftSavedLabel($draft->load('editor:id,name'))]);
+    }
+
+    public function discardMinutesDraft(Request $request, Event $event, Meeting $meeting, DiscardMinutesDraft $discard): JsonResponse
+    {
+        abort_unless($this->authority->canManage($request->user(), $meeting), 403);
+
+        $discard->handle($meeting);
+
+        return $this->jsonSuccess();
     }
 
     /**

@@ -163,7 +163,7 @@
             <span class="app-step-no">3</span>
             <div>
                 <strong>Ketuk "Tambah"</strong>
-                <small>Di kanan atas. Nama "Organizer" sudah terisi.</small>
+                <small>Di kanan atas. Nama "{{ config('app.brand.name') }}" sudah terisi.</small>
             </div>
         </li>
         <li>
@@ -172,7 +172,7 @@
                 <strong>Buka dari layar utama</strong>
                 <small>Cari ikon ini di layar utama HP Anda.</small>
                 <div class="app-step-visual">
-                    <span class="app-mock-home"><img src="{{ asset('assets/media/pwa/icon-192.png') }}" alt="" /><small>Organizer</small></span>
+                    <span class="app-mock-home"><img src="{{ asset('assets/media/pwa/icon-192.png') }}" alt="" /><small>{{ config('app.brand.name') }}</small></span>
                 </div>
             </div>
         </li>
@@ -188,7 +188,7 @@
     <ol class="app-steps">
         <li><span class="app-step-no">1</span><div><strong>Ketuk menu <b>⋮</b></strong><small>Di kanan atas browser.</small></div></li>
         <li><span class="app-step-no">2</span><div><strong>Pilih "Instal aplikasi" atau "Tambahkan ke layar utama"</strong><small>Namanya sedikit berbeda di tiap browser.</small></div></li>
-        <li><span class="app-step-no">3</span><div><strong>Ketuk "Instal"</strong><small>Ikon Organizer muncul di layar utama.</small></div></li>
+        <li><span class="app-step-no">3</span><div><strong>Ketuk "Instal"</strong><small>Ikon {{ config('app.brand.name') }} muncul di layar utama.</small></div></li>
     </ol>
     <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Paling mudah lewat <b>Google Chrome</b>: tombol Pasang langsung memasang aplikasinya.</span></p>
     <button type="button" class="app-btn" data-sheet-close>Mengerti</button>
@@ -199,10 +199,10 @@
     <div class="app-sheet-handle"></div>
     <h2 class="app-sheet-title" id="sheet-reinstall-android-title">Pasang ulang di Android</h2>
     <p class="app-sheet-sub">Untuk ikon yang hilang atau aplikasi yang tidak mau terbuka.</p>
-    <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Cek dulu daftar semua aplikasi: geser layar utama ke atas lalu cari <b>Organizer</b>. Di Android baru, ikon kadang hanya masuk ke sana. Tekan lama ikonnya lalu seret ke layar utama.</span></p>
+    <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Cek dulu daftar semua aplikasi: geser layar utama ke atas lalu cari <b>{{ config('app.brand.name') }}</b>. Di Android baru, ikon kadang hanya masuk ke sana. Tekan lama ikonnya lalu seret ke layar utama.</span></p>
     <ol class="app-steps">
-        <li><span class="app-step-no">1</span><div><strong>Copot Organizer yang lama</strong><small>Tekan lama ikon Organizer, pilih <b>Copot</b> atau <b>Uninstal</b>. Atau lewat Setelan → Aplikasi → Organizer → Copot. Tidak ada ikonnya? Lewati langkah ini.</small></div></li>
-        <li><span class="app-step-no">2</span><div><strong>Buka lagi alamat Organizer di Chrome</strong><small>Masuk seperti biasa, lalu buka menu <b>Akun</b>.</small></div></li>
+        <li><span class="app-step-no">1</span><div><strong>Copot {{ config('app.brand.name') }} yang lama</strong><small>Tekan lama ikon {{ config('app.brand.name') }}, pilih <b>Copot</b> atau <b>Uninstal</b>. Atau lewat Setelan → Aplikasi → {{ config('app.brand.name') }} → Copot. Tidak ada ikonnya? Lewati langkah ini.</small></div></li>
+        <li><span class="app-step-no">2</span><div><strong>Buka lagi alamat {{ config('app.brand.name') }} di Chrome</strong><small>Masuk seperti biasa, lalu buka menu <b>Akun</b>.</small></div></li>
         <li><span class="app-step-no">3</span><div><strong>Ketuk "Pasang sekarang"</strong><small>Kalau tombolnya belum muncul, ketuk menu <b>⋮</b> Chrome lalu <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</small></div></li>
     </ol>
     <p class="app-muted-line">Data Anda tetap aman: semua tersimpan di server, bukan di HP.</p>
@@ -214,10 +214,10 @@
     <div class="app-sheet-handle"></div>
     <h2 class="app-sheet-title" id="sheet-reinstall-ios-title">Pasang ulang di iPhone</h2>
     <p class="app-sheet-sub">Untuk ikon yang hilang atau aplikasi yang tidak mau terbuka.</p>
-    <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Cek dulu Perpustakaan Aplikasi: geser layar utama ke kiri sampai habis, lalu cari <b>Organizer</b>.</span></p>
+    <p class="app-guide-note"><x-mobile.icon name="alert" class="app-icon app-icon-sm" /><span>Cek dulu Perpustakaan Aplikasi: geser layar utama ke kiri sampai habis, lalu cari <b>{{ config('app.brand.name') }}</b>.</span></p>
     <ol class="app-steps">
-        <li><span class="app-step-no">1</span><div><strong>Hapus ikon yang lama</strong><small>Tekan lama ikon Organizer, pilih <b>Hapus Aplikasi</b> lalu <b>Hapus</b>. Tidak ada ikonnya? Lewati langkah ini.</small></div></li>
-        <li><span class="app-step-no">2</span><div><strong>Buka alamat Organizer di Safari</strong><small>Bukan dari dalam WhatsApp atau Instagram.</small></div></li>
+        <li><span class="app-step-no">1</span><div><strong>Hapus ikon yang lama</strong><small>Tekan lama ikon {{ config('app.brand.name') }}, pilih <b>Hapus Aplikasi</b> lalu <b>Hapus</b>. Tidak ada ikonnya? Lewati langkah ini.</small></div></li>
+        <li><span class="app-step-no">2</span><div><strong>Buka alamat {{ config('app.brand.name') }} di Safari</strong><small>Bukan dari dalam WhatsApp atau Instagram.</small></div></li>
         <li><span class="app-step-no">3</span><div><strong>Pasang lagi</strong><small>Ketuk <b>Bagikan</b>, pilih <b>Tambahkan ke Layar Utama</b>, lalu <b>Tambah</b>.</small></div></li>
     </ol>
     <p class="app-muted-line">Data Anda tetap aman: semua tersimpan di server, bukan di HP.</p>

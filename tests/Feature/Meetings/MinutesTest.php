@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Division;
 use App\Models\Event;
 use App\Models\Meeting;
+use App\Models\MeetingMinutesDraft;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * Minutes are written in one go and are readable by everyone once saved; follow-ups
- * become tasks exactly once (AC-05).
+ * become tasks exactly once (AC-05). Unfinished minutes are kept as a draft that publishes nothing.
  */
 class MinutesTest extends TestCase
 {
@@ -67,6 +68,75 @@ class MinutesTest extends TestCase
             ],
             ...$overrides,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function saveDraft(User $author, array $overrides = [])
+    {
+        return $this->actingAs($author)->postJson(route('events.meetings.minutes.draft', [$this->event, $this->meeting]), [
+            'minutes' => '<p>Rapat membahas <strong>susunan</strong><script>alert(1)</script></p>',
+            'minutes_version' => 0,
+            'decisions' => ['Ibadah dimulai pukul 19.00', ''],
+            'action_items' => [
+                ['title' => '', 'owner_membership_id' => $this->membershipOf($this->member, $this->event)->id, 'due_on' => ''],
+            ],
+            ...$overrides,
+        ]);
+    }
+
+    public function test_an_unfinished_draft_publishes_nothing_and_the_form_opens_from_it(): void
+    {
+        $this->saveDraft($this->secretary)->assertOk()->assertJsonPath('data.saved_label', fn (string $label): bool => str_starts_with($label, 'Draf tersimpan '));
+
+        $draft = MeetingMinutesDraft::query()->sole();
+        $this->assertSame('<p>Rapat membahas <strong>susunan</strong></p>', $draft->body);
+        $this->assertSame(['Ibadah dimulai pukul 19.00'], $draft->decisions);
+        $this->assertSame([['title' => null, 'owner_membership_id' => $this->membershipOf($this->member, $this->event)->id, 'due_on' => null]], $draft->action_items);
+        $this->assertSame(0, $this->meeting->fresh()->minutes_version);
+        $this->assertSame(0, Task::query()->count());
+        $this->assertSame(0, $this->member->notifications()->where('type', 'minutes.published')->count());
+
+        $this->saveDraft($this->secretary, ['minutes' => '<p>Rapat membahas susunan acara dan dekorasi.</p>'])->assertOk();
+        $this->assertSame('<p>Rapat membahas susunan acara dan dekorasi.</p>', MeetingMinutesDraft::query()->sole()->body);
+
+        $this->actingAs($this->secretary)->get(route('events.meetings.detail', [$this->event, $this->meeting]))
+            ->assertOk()
+            ->assertSee('Lanjutkan Draf Notulen')
+            ->assertSee('Ada draf notulen yang belum diterbitkan')
+            ->assertSee('Rapat membahas susunan acara dan dekorasi.')
+            ->assertSee('value="Ibadah dimulai pukul 19.00"', false)
+            ->assertSee('Priskila Gultom');
+        $this->actingAs($this->member)->get(route('events.meetings.detail', [$this->event, $this->meeting]))
+            ->assertOk()
+            ->assertDontSee('Ada draf notulen')
+            ->assertDontSee('dekorasi');
+    }
+
+    public function test_publishing_removes_the_draft_and_a_draft_on_outdated_minutes_is_refused(): void
+    {
+        $this->saveDraft($this->secretary)->assertOk();
+
+        $this->save($this->secretary)->assertOk();
+        $this->assertSame(0, MeetingMinutesDraft::query()->count());
+
+        $this->saveDraft($this->organizer)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.minutes.0', 'Notulen ini sudah disimpan atau diubah orang lain sejak Anda membukanya. Draf tidak disimpan. Salin tulisan Anda, muat ulang halaman, lalu periksa kembali.');
+        $this->assertSame(0, MeetingMinutesDraft::query()->count());
+    }
+
+    public function test_only_people_who_run_the_meeting_keep_or_discard_a_draft(): void
+    {
+        $this->saveDraft($this->member)->assertForbidden();
+        $this->saveDraft($this->secretary)->assertOk();
+
+        $this->actingAs($this->member)->postJson(route('events.meetings.minutes.draft.delete', [$this->event, $this->meeting]))->assertForbidden();
+        $this->assertSame(1, MeetingMinutesDraft::query()->count());
+
+        $this->actingAs($this->secretary)->postJson(route('events.meetings.minutes.draft.delete', [$this->event, $this->meeting]))->assertOk();
+        $this->assertSame(0, MeetingMinutesDraft::query()->count());
     }
 
     public function test_saving_the_minutes_publishes_them_and_turns_follow_ups_into_tasks(): void

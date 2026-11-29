@@ -255,6 +255,6 @@
         </tr>
     </table>
 
-    <div class="footer">Dicetak dari Organizer, {{ $printedAt }}.</div>
+    <div class="footer">Dicetak dari {{ config('app.brand.name') }} - {{ config('app.brand.tagline') }}, {{ $printedAt }}.</div>
 </body>
 </html>

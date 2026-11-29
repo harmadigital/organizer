@@ -3,28 +3,27 @@
 <!--begin::Head-->
 
 <head>
-    <title>{{ config('app.name', 'BoilerPlate Harma') }}</title>
+    <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.brand.name') }}</title>
     <meta charset="utf-8" />
     <base href="{{ url('/') }}" />
     <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base_url" content="{{ url('/') }}">
-    <meta name="description" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
-    <meta name="keywords" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
+    <meta name="description" content="{{ config('app.brand.name') }} - {{ config('app.brand.tagline') }}" />
+    <meta name="keywords" content="kepanitiaan, panitia, rapat, tugas, LPJ" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="id_ID" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
+    <meta property="og:title" content="{{ config('app.brand.name') }} - {{ config('app.brand.tagline') }}" />
     <meta property="og:url" content="{{ env('APP_URL') }}" />
-    <meta property="og:site_name" content="Metronic by Keenthemes" />
-    <link rel="canonical" href="{{ config('app.name', 'BoilerPlate Harma') }}" />
-    <link rel="shortcut icon" href="assets/media/logos/favicon.ico" />
-    <!--begin::PWA: bisa dipasang di layar utama HP-->
+    <meta property="og:site_name" content="{{ config('app.brand.name') }}" />
+    <link rel="canonical" href="{{ url('/') }}" />
+        <!--begin::PWA: bisa dipasang di layar utama HP-->
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
     <meta name="theme-color" content="#1b84ff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Organizer" />
+    <meta name="apple-mobile-web-app-title" content="{{ config('app.brand.name') }}" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="apple-touch-icon" href="{{ asset('assets/media/pwa/apple-touch-icon.png') }}" />
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/media/pwa/favicon-32.png') }}" />
@@ -92,7 +91,7 @@
                     <div class="d-flex align-items-center flex-grow-1 flex-lg-grow-0">
                         <a href="{{ route('dashboard.index') }}" class="d-lg-none ui-brand">
                             <img alt="" src="{{ asset('assets/media/pwa/icon-192.png') }}" class="h-30px rounded-2" />
-                            <span class="ui-brand-name">Organizer</span>
+                            <span class="ui-brand-name">{{ config('app.brand.name') }}</span>
                         </a>
                     </div>
                     <!--end::Mobile logo-->
@@ -199,7 +198,7 @@
                         <!--begin::Logo image-->
                         <a href="{{ route('dashboard.index') }}" class="ui-brand">
                             <img alt="" src="{{ asset('assets/media/pwa/icon-192.png') }}" class="h-35px rounded-2" />
-                            <span class="ui-brand-name app-sidebar-logo-default">Organizer</span>
+                            <span class="ui-brand-name app-sidebar-logo-default" title="{{ config('app.brand.tagline') }}">{{ config('app.brand.name') }}</span>
                         </a>
                         <!--end::Logo image-->
 

@@ -31,7 +31,7 @@
             <div class="app-install-card-head">
                 <img src="{{ asset('assets/media/pwa/icon-192.png') }}" alt="" />
                 <div>
-                    <strong>Organizer</strong>
+                    <strong>{{ config('app.brand.name') }}</strong>
                     <span class="app-chip" data-install-chip>Memeriksa…</span>
                 </div>
             </div>

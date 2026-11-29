@@ -38,7 +38,7 @@
                         @endif
                     @if ($canManage)
                             <button type="button" class="btn btn-sm btn-primary" data-minutes-open>
-                                <i class="ki-duotone ki-notepad-edit fs-4"><span class="path1"></span><span class="path2"></span></i> {{ $meeting->hasMinutes() ? 'Ubah Notulen' : 'Tulis Notulen' }}
+                                <i class="ki-duotone ki-notepad-edit fs-4"><span class="path1"></span><span class="path2"></span></i> {{ $draft ? 'Lanjutkan Draf Notulen' : ($meeting->hasMinutes() ? 'Ubah Notulen' : 'Tulis Notulen') }}
                             </button>
                             <button type="button" class="btn btn-sm btn-light" data-meeting-edit>
                                 <i class="ki-duotone ki-pencil fs-4"><span class="path1"></span><span class="path2"></span></i> Ubah
@@ -164,6 +164,16 @@
             </div>
 
             <div @class(['tab-pane fade', 'show active' => $defaultTab === 'notulen']) id="tab_notulen" role="tabpanel">
+                @if ($draft)
+                    {{-- Only those who may write the minutes see that a draft exists. --}}
+                    <div class="alert bg-light-warning border border-warning border-dashed d-flex flex-wrap align-items-center gap-4 mb-5" data-draft-notice>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold text-gray-900">Ada draf notulen yang belum diterbitkan</div>
+                            <div class="text-muted fs-7">{{ $draft['saved_label'] }}. Draf hanya terlihat oleh penulis notulen, panitia lain belum bisa membacanya.</div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-warning" data-minutes-open>Lanjutkan menulis</button>
+                    </div>
+                @endif
                 @if (! $meeting->hasMinutes())
                     <div class="ui-empty-state bg-white">
                         <div class="fw-semibold text-gray-800 fs-5">Notulen belum ditulis</div>

@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Services\AppWorkspace;
 use App\Services\FinanceAuthority;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\BuildsCommittees;
 use Tests\Concerns\BuildsWork;
@@ -221,7 +222,8 @@ class MobileAppTest extends TestCase
         $this->withHeader('User-Agent', self::PHONE)->get(route('login'))
             ->assertOk()
             ->assertSee('app-auth-form', false)
-            ->assertSee('Tetap masuk di HP ini');
+            ->assertSee('Anda tetap masuk di HP ini selama 30 hari.')
+            ->assertSee('name="remember" value="1"', false);
 
         $this->withHeader('User-Agent', self::LAPTOP)->get(route('login'))
             ->assertOk()
@@ -239,6 +241,26 @@ class MobileAppTest extends TestCase
         $this->worker->forceFill(['username' => 'priskila', 'password' => Hash::make('Rahasia-2026!')])->save();
         $this->withHeader('User-Agent', self::LAPTOP)->post(route('login'), ['username' => 'priskila', 'password' => 'Rahasia-2026!', 'app' => 1])
             ->assertRedirect(route('app.home'));
+    }
+
+    public function test_a_sign_in_from_the_app_lasts_30_days_and_a_desktop_sign_in_keeps_the_default(): void
+    {
+        $this->travelTo('2026-12-01 08:00:00');
+        $this->worker->forceFill(['username' => 'priskila', 'password' => Hash::make('Rahasia-2026!')])->save();
+        $recaller = Auth::guard('web')->getRecallerName();
+        $credentials = ['username' => 'priskila', 'password' => 'Rahasia-2026!', 'remember' => 1];
+
+        $phone = $this->withHeader('User-Agent', self::PHONE)->post(route('login'), $credentials);
+        $this->assertSame(now()->addDays(30)->getTimestamp(), $phone->getCookie($recaller, false)->getExpiresTime());
+        $this->post(route('logout'));
+        $this->flushHeaders();
+
+        $app = $this->withHeader('User-Agent', self::LAPTOP)->post(route('login'), [...$credentials, 'app' => 1]);
+        $this->assertSame(now()->addDays(30)->getTimestamp(), $app->getCookie($recaller, false)->getExpiresTime());
+        $this->post(route('logout'));
+
+        $desktop = $this->withHeader('User-Agent', self::LAPTOP)->post(route('login'), $credentials);
+        $this->assertGreaterThan(now()->addYear()->getTimestamp(), $desktop->getCookie($recaller, false)->getExpiresTime());
     }
 
     public function test_a_notice_about_a_task_opens_the_task_in_the_app(): void

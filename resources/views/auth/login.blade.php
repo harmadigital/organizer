@@ -1,174 +1,116 @@
+@php($brand = config('app.brand'))
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
-	<!--begin::Head-->
-	<head>
-        <base href="{{ url('/') }}" />
-		<title>{{ config('app.name', 'BoilerPlate Harma') }}</title>
-		<meta charset="utf-8" />
-		<meta name="description" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
-		<meta name="keywords" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta property="og:locale" content="en_US" />
-		<meta property="og:type" content="article" />
-		<meta property="og:title" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
-		<meta property="og:url" content="{{ url('/') }}" />
-		<meta property="og:site_name" content="{{ config('app.name', 'BoilerPlate Harma') }}" />
-		<link rel="canonical" href="{{ url('/') }}" />
-		<link rel="shortcut icon" href="{{ asset('assets/media/logo-white.png') }}" />
-		<!--begin::Fonts(mandatory for all pages)-->
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />
-		<!--end::Fonts-->
-		<!--begin::Global Stylesheets Bundle(mandatory for all pages)-->
-		<link href="{{ asset('assets/plugins/global/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
-		<link href="{{ asset('assets/css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-		<!--end::Global Stylesheets Bundle-->
-		<script>// Frame-busting to prevent site from being loaded within a frame without permission (click-jacking) if (window.top != window.self) { window.top.location.replace(window.self.location.href); }</script>
-	</head>
-	<!--end::Head-->
-	<!--begin::Body-->
-	<body id="kt_body" class="app-blank bgi-size-cover bgi-attachment-fixed bgi-position-center">
-		<!--begin::Root-->
-		<div class="d-flex flex-column flex-root" id="kt_app_root">
-			<!--begin::Page bg image-->
-			<style>body { background-image: url( {{ asset('assets/media/auth/bg10.jpeg') }}); } [data-bs-theme="dark"] body { background-image: url( {{ asset('assets/media/auth/bg10-dark.jpeg') }}); }</style>
-			<!--end::Page bg image-->
-			<!--begin::Authentication - Sign-in -->
-			<div class="d-flex flex-column flex-lg-row flex-column-fluid">
-				<!--begin::Aside-->
-				<div class="d-flex flex-lg-row-fluid">
-					<!--begin::Content-->
-					<div class="d-flex flex-column flex-center pb-0 pb-lg-10 p-10 w-100">
-						<!--begin::Image-->
-						<img class="theme-light-show mx-auto mw-100 w-150px w-lg-300px mb-10 mb-lg-20" src=" {{ asset('assets/media/logo.png') }} " alt="" />
-						<!--end::Image-->
-					</div>
-					<!--end::Content-->
-				</div>
-				<!--begin::Aside-->
-				<!--begin::Body-->
-				<div class="d-flex flex-column-fluid flex-lg-row-auto justify-content-center justify-content-lg-end p-12">
-					<!--begin::Wrapper-->
-					<div class="bg-body d-flex flex-column flex-center rounded-4 w-md-600px p-10">
-						<!--begin::Content-->
-						<div class="d-flex flex-center flex-column align-items-stretch h-lg-100 w-md-400px">
-							<!--begin::Wrapper-->
-							<div class="d-flex flex-center flex-column flex-column-fluid pb-15 pb-lg-20">
-								<!--begin::Form-->
-								<form class="form w-100" novalidate="novalidate" id="kt_sign_in_form" method="POST" action="{{ route('login') }}">
-                                    @csrf
-                                    <!-- reCAPTCHA v3 token -->
-									<input type="hidden" name="g-recaptcha-response" id="recaptcha_token">
-                                    <!--begin::Heading-->
-									<div class="text-center mb-11">
-										<!--begin::Title-->
-										<h1 class="text-gray-900 fw-bolder mb-3">Sign In</h1>
-										<!--end::Title-->
-										<!--begin::Subtitle-->
-										<div class="text-gray-500 fw-semibold fs-6">Username & Password</div>
-										<!--end::Subtitle=-->
-                                        @if($errors->any())
-                                            <!--begin::Alert-->
-                                            <div class="alert alert-dismissible bg-light-danger d-flex flex-column flex-sm-row p-5 mb-10">
-                                                <!--begin::Icon-->
-                                                <i class="ki-duotone ki-notification-bing fs-2hx text-danger me-4 mb-5 mb-sm-0"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
-                                                <!--end::Icon-->
-                                                <!--begin::Wrapper-->
-                                                <div class="d-flex flex-column pe-0 pe-sm-10">
-                                                    <!--begin::Title-->
-                                                    <h4 class="fw-semibold">Unauthorize!</h4>
-                                                    <!--end::Title-->
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Masuk · {{ $brand['name'] }} - {{ $brand['tagline'] }}</title>
+    <meta name="description" content="{{ $brand['name'] }} - {{ $brand['tagline'] }}" />
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
+    <link rel="canonical" href="{{ url('/') }}" />
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/media/pwa/favicon-32.png') }}" />
+    <link rel="apple-touch-icon" href="{{ asset('assets/media/pwa/apple-touch-icon.png') }}" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:400,500,600,700,800&display=swap" />
+    <link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}" />
+    <script>if (window.top !== window.self) { window.top.location.replace(window.self.location.href); }</script>
+</head>
+<body class="auth">
+    <div class="auth-shell">
+        <aside class="auth-aside">
+            <div class="auth-brand">
+                <span class="auth-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M8 3v4M16 3v4" /><path d="m8.5 13.2 2.4 2.4 4.6-4.8" /></svg>
+                </span>
+                <span class="auth-wordmark">
+                    <strong>{{ $brand['name'] }}</strong>
+                    <span>{{ $brand['tagline'] }}</span>
+                </span>
+            </div>
 
-                                                    <!--begin::Content-->
-                                                    <span>{{$errors->first()}}</span>
-                                                    <!--end::Content-->
-                                                </div>
-                                                <!--end::Wrapper-->
-                                                <!--begin::Close-->
-                                                <button type="button" class="position-absolute position-sm-relative m-2 m-sm-0 top-0 end-0 btn btn-icon ms-sm-auto" data-bs-dismiss="alert">
-                                                    <i class="ki-duotone ki-cross fs-1 text-danger"><span class="path1"></span><span class="path2"></span></i>
-                                                </button>
-                                                <!--end::Close-->
-                                            </div>
-                                            <!--end::Alert-->
-                                        @endif
-									</div>
-									<!--begin::Heading-->
-									<!--begin::Input group=-->
-									<div class="fv-row mb-8">
-										<!--begin::Email-->
-										<input type="text" placeholder="Username" value="{{ old('username') }}" name="username" id="username" autocomplete="off" class="form-control bg-transparent" />
-										<!--end::Email-->
-									</div>
-									<!--end::Input group=-->
-									<div class="fv-row mb-3">
-										<!--begin::Password-->
-										<input type="password" placeholder="Password" name="password" id="password" autocomplete="off" class="form-control bg-transparent" />
-										<!--end::Password-->
-									</div>
-									<!--end::Input group=-->
-									<!--begin::Wrapper-->
-                                    <div class="d-flex flex-stack flex-wrap gap-3 fs-base fw-semibold mb-8">
-                                        <div></div>
-                                        <!--begin::Link-->
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="remember" id="remember" />
-                                            <label class="form-check-label" for="remember">
-                                                Remember Me
-                                            </label>
-                                        </div>
-                                        <!--end::Link-->
-                                    </div>
-                                    <!--end::Wrapper-->
-									<!--begin::Submit button-->
-									<div class="d-grid mb-10">
-										<button type="submit" id="kt_sign_in_submit" class="btn btn-primary">
-											<!--begin::Indicator label-->
-											<span class="indicator-label">Sign In</span>
-											<!--end::Indicator label-->
-											<!--begin::Indicator progress-->
-											<span class="indicator-progress">Please wait... 
-											<span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
-											<!--end::Indicator progress-->
-										</button>
-									</div>
-									<!--end::Submit button-->
-								</form>
-								<!--end::Form-->
-							</div>
-							<!--end::Wrapper-->
-							<!--begin::Footer-->
-							<div class="d-flex flex-stack">
-							</div>
-							<!--end::Footer-->
-						</div>
-						<!--end::Content-->
-					</div>
-					<!--end::Wrapper-->
-				</div>
-				<!--end::Body-->
-			</div>
-			<!--end::Authentication - Sign-in-->
-		</div>
-		<!--end::Root-->
-		<!--begin::Javascript-->
-		<script>var hostUrl = "assets/";</script>
-		<!--begin::Global Javascript Bundle(mandatory for all pages)-->
-		<script src="{{ asset('assets/plugins/global/plugins.bundle.js') }}"></script>
-		<script src="{{ asset('assets/js/scripts.bundle.js') }}"></script>
-		<!--end::Global Javascript Bundle-->
-		<!--begin::Custom Javascript(used for this page only)-->
-		<script src="{{ asset('assets/js/auth/index.js') }}"></script>
+            <div class="auth-pitch">
+                <h1>Satu tempat untuk seluruh kerja panitia.</h1>
+                <p>Dari rapat pertama sampai LPJ, setiap seksi tahu apa yang harus dikerjakan.</p>
+                <ul class="auth-points">
+                    @foreach (['Rapat, notulen, dan keputusan tercatat rapi', 'Tugas setiap seksi terpantau sampai selesai', 'Kas, laporan kegiatan, dan LPJ siap diunduh'] as $point)
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{{ $point }}</li>
+                    @endforeach
+                </ul>
+            </div>
+
+            <p class="auth-foot">&copy; {{ now()->year }} {{ $brand['name'] }} · {{ $brand['tagline'] }}</p>
+        </aside>
+
+        <main class="auth-main">
+            <form class="auth-form" id="kt_sign_in_form" method="POST" action="{{ route('login') }}" novalidate data-login-form>
+                @csrf
+                <input type="hidden" name="g-recaptcha-response" id="recaptcha_token" />
+
+                <h2>Masuk</h2>
+                <p class="auth-lead">Gunakan username dan kata sandi dari sekretariat.</p>
+
+                @if ($errors->any())
+                    <div class="auth-error" role="alert">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" /></svg>
+                        <span>{{ $errors->first() }}</span>
+                    </div>
+                @endif
+
+                <label class="auth-field auth-first">
+                    <span>Username</span>
+                    <input type="text" id="username" name="username" value="{{ old('username') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required @class(['is-invalid' => $errors->any()]) />
+                </label>
+
+                <label class="auth-field">
+                    <span>Kata sandi</span>
+                    <span class="auth-password">
+                        <input type="password" id="password" name="password" autocomplete="current-password" required @class(['is-invalid' => $errors->any()]) />
+                        <button type="button" class="auth-toggle" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false">Lihat</button>
+                    </span>
+                </label>
+
+                <label class="auth-remember">
+                    <input type="checkbox" name="remember" id="remember" @checked(old('remember')) />
+                    <span>Ingat saya di komputer ini</span>
+                </label>
+
+                <button type="submit" class="auth-submit" id="kt_sign_in_submit">Masuk</button>
+
+                <p class="auth-help">Lupa username atau kata sandi? Hubungi sekretariat atau admin.</p>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            var form = document.querySelector('[data-login-form]');
+            var password = document.getElementById('password');
+            var toggle = document.querySelector('[data-password-toggle]');
+
+            toggle.addEventListener('click', function () {
+                var show = password.type === 'password';
+                password.type = show ? 'text' : 'password';
+                toggle.textContent = show ? 'Sembunyikan' : 'Lihat';
+                toggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+                password.focus();
+            });
+
+            form.addEventListener('submit', function () {
+                document.getElementById('kt_sign_in_submit').classList.add('is-busy');
+            });
+
+            document.getElementById(document.getElementById('username').value ? 'password' : 'username').focus();
+        })();
+    </script>
+    @if (config('services.recaptcha.site'))
         <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site') }}"></script>
-		<script>
-		grecaptcha.ready(function() {
-			grecaptcha.execute('{{ config('services.recaptcha.site') }}', {action: 'login'}).then(function(token) {
-				document.getElementById('recaptcha_token').value = token;
-			});
-		});
-		</script>
-		<!--end::Custom Javascript-->
-		<!--end::Javascript-->
-	</body>
-	<!--end::Body-->
+        <script>
+            grecaptcha.ready(function () {
+                grecaptcha.execute(@json(config('services.recaptcha.site')), { action: 'login' }).then(function (token) {
+                    document.getElementById('recaptcha_token').value = token;
+                });
+            });
+        </script>
+    @endif
+</body>
 </html>

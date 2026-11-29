@@ -4,13 +4,13 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Masuk · Organizer</title>
+    <title>Masuk · {{ config('app.brand.name') }}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
     <meta name="theme-color" content="#f3f5f9" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Organizer" />
+    <meta name="apple-mobile-web-app-title" content="{{ config('app.brand.name') }}" />
     <link rel="apple-touch-icon" href="{{ asset('assets/media/pwa/apple-touch-icon.png') }}" />
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('assets/media/pwa/favicon-32.png') }}" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:400,500,600,700,800&display=swap" />
@@ -21,8 +21,8 @@
     <main class="app-auth-main">
         <header class="app-auth-brand">
             <img src="{{ asset('assets/media/pwa/icon-192.png') }}" alt="" />
-            <h1>Organizer</h1>
-            <p>Tugas, rapat, dan kas panitia dalam satu aplikasi.</p>
+            <h1>{{ config('app.brand.name') }}</h1>
+            <p>{{ config('app.brand.tagline') }}</p>
         </header>
 
         <form id="kt_sign_in_form" class="app-auth-form" method="POST" action="{{ route('login') }}" data-login-form>
@@ -52,13 +52,12 @@
                 </span>
             </label>
 
-            <label class="app-check">
-                <input type="checkbox" name="remember" id="remember" checked />
-                <span class="app-check-box"><x-mobile.icon name="check" /></span>
-                <span>Tetap masuk di HP ini</span>
-            </label>
+            {{-- Always remembered on a phone: 30 days (RememberAppSignIns). --}}
+            <input type="hidden" name="remember" value="1" />
 
             <button type="submit" class="app-btn" id="kt_sign_in_submit">Masuk</button>
+
+            <p class="app-auth-help">Anda tetap masuk di HP ini selama 30 hari.</p>
 
             <p class="app-auth-help">Lupa username atau kata sandi? Hubungi sekretariat atau admin gereja.</p>
         </form>

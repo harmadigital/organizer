@@ -8,7 +8,7 @@
  *
  * Naikkan VERSION setiap kali isi berkas ini berubah.
  */
-const VERSION = 'organizer-v3';
+const VERSION = 'organizer-v4';
 const STATIC_CACHE = VERSION + '-static';
 const OFFLINE_URL = new URL('offline.html', self.registration.scope).href;
 const PRECACHE = [

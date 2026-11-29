@@ -17,6 +17,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Brand
+    |--------------------------------------------------------------------------
+    |
+    | The wordmark and tagline shown in the interface (login, sidebar, phone
+    | app, page titles, LPJ footer), whatever APP_NAME the server uses.
+    |
+    */
+
+    'brand' => [
+        'name' => 'ORGANIZER',
+        'tagline' => 'Platform Management Kepanitiaan',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

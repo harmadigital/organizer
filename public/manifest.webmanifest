@@ -1,7 +1,7 @@
 {
-    "name": "Organizer Panitia",
-    "short_name": "Organizer",
-    "description": "Tugas, rapat, kas, dan jadwal panitia kegiatan gereja.",
+    "name": "ORGANIZER - Platform Management Kepanitiaan",
+    "short_name": "ORGANIZER",
+    "description": "Platform Management Kepanitiaan: tugas, rapat, kas, dan laporan panitia.",
     "lang": "id",
     "start_url": "./app",
     "scope": "./",

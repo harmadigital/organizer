@@ -4,6 +4,7 @@ use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureEventAccess;
 use App\Http\Middleware\EnsureOrganizationConfigured;
 use App\Http\Middleware\EnsureUserCanSignIn;
+use App\Http\Middleware\RememberAppSignIns;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'organization.configured' => EnsureOrganizationConfigured::class,
             'event.access' => EnsureEventAccess::class,
         ]);
-        $middleware->web(append: [EnsureUserCanSignIn::class]);
+        $middleware->web(append: [EnsureUserCanSignIn::class, RememberAppSignIns::class]);
         // A session that ends inside the phone app signs in again on the app's own screen.
         $middleware->redirectGuestsTo(fn (Request $request): string => route('login', $request->is('app', 'app/*') ? ['app' => 1] : []));
     })

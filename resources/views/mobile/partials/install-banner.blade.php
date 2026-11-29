@@ -3,7 +3,7 @@
     <div class="app-install-main">
         <span class="app-install-icon"><img src="{{ asset('assets/media/pwa/icon-192.png') }}" alt="" /></span>
         <div class="app-install-text">
-            <strong data-install-heading>Pasang Organizer di HP</strong>
+            <strong data-install-heading>Pasang {{ config('app.brand.name') }} di HP</strong>
             <small data-install-hint>Buka langsung dari layar utama, tanpa browser.</small>
         </div>
         <button type="button" class="app-btn app-btn-sm" data-install-button hidden>Pasang</button>

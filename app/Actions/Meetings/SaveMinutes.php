@@ -25,6 +25,8 @@ use Illuminate\Validation\ValidationException;
  * with its owner and due date. Follow-ups already turned into tasks are left alone: the task
  * carries on by itself.
  *
+ * Publishing removes the draft of the minutes (SaveMinutesDraft), if any.
+ *
  * The caller sends the minutes version it started from. Saving from an older version is
  * refused, so a double submit or two people writing at once never creates duplicate tasks.
  */
@@ -72,6 +74,8 @@ class SaveMinutes
                 'body' => $minutes,
                 'created_by' => $actor->getKey(),
             ]);
+
+            $meeting->minutesDraft()->delete();
 
             $meeting->decisions()->delete();
             foreach (array_values($decisions) as $position => $decision) {

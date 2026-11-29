@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A committee meeting of the whole core team (no division) or of one division. Every
@@ -137,6 +138,16 @@ class Meeting extends Model
     public function minutesVersions(): HasMany
     {
         return $this->hasMany(MeetingMinutesVersion::class)->orderByDesc('version_no');
+    }
+
+    /**
+     * Minutes still being written; seen only by those who may write them.
+     *
+     * @return HasOne<MeetingMinutesDraft, $this>
+     */
+    public function minutesDraft(): HasOne
+    {
+        return $this->hasOne(MeetingMinutesDraft::class);
     }
 
     /**

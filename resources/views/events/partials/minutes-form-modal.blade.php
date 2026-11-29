@@ -1,8 +1,9 @@
 {{--
     Notulen dalam satu form layar penuh dengan tiga tab: Isi Notulen (editor dokumen selebar
-    layar), Keputusan, dan Tindak Lanjut. Satu tombol simpan untuk semuanya; disimpan =
-    langsung dapat dibaca semua panitia, dan tindak lanjut baru otomatis menjadi tugas.
-    Kehadiran diisi di tab Absensi halaman rapat.
+    layar), Keputusan, dan Tindak Lanjut. "Simpan & Terbitkan" = langsung dapat dibaca semua
+    panitia, dan tindak lanjut baru otomatis menjadi tugas. "Simpan sementara" (juga otomatis
+    saat menulis dan saat form ditutup) menyimpan draf yang hanya terlihat penulis notulen;
+    form dibuka lagi dari draf itu. Kehadiran diisi di tab Absensi halaman rapat.
 --}}
 @php($memberOptionsUrl = route('events.work.member_options', $event))
 <div class="modal fade" id="kt_modal_minutes" tabindex="-1" aria-hidden="true" aria-labelledby="kt_modal_minutes_title">
@@ -14,7 +15,7 @@
                         <h3 class="modal-title" id="kt_modal_minutes_title">{{ $meeting->hasMinutes() ? 'Ubah Notulen' : 'Tulis Notulen' }}</h3>
                         <div class="text-muted fs-7 mt-1">{{ $meeting->title }} · {{ $meeting->meets_on->locale('id')->translatedFormat('j F Y') }}</div>
                     </div>
-                    <button type="button" class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="Tutup"><i class="las la-times fs-2"></i></button>
+                    <button type="button" class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-minutes-close aria-label="Tutup"><i class="las la-times fs-2"></i></button>
                 </div>
                 <ul class="nav nav-line-tabs nav-line-tabs-2x border-0 fs-6 fw-semibold mt-4" role="tablist" data-minutes-tabs>
                     @foreach ([
@@ -34,14 +35,17 @@
                     @endforeach
                 </ul>
             </div>
-            <form class="form d-flex flex-column overflow-hidden" id="kt_form_minutes" data-url="{{ route('events.meetings.minutes', [$event, $meeting]) }}" autocomplete="off" novalidate>
+            <form class="form d-flex flex-column overflow-hidden" id="kt_form_minutes" data-url="{{ route('events.meetings.minutes', [$event, $meeting]) }}"
+                data-draft-url="{{ route('events.meetings.minutes.draft', [$event, $meeting]) }}"
+                data-draft-delete-url="{{ route('events.meetings.minutes.draft.delete', [$event, $meeting]) }}"
+                data-draft-actions="{{ json_encode($draft['action_items'] ?? []) }}" autocomplete="off" novalidate>
                 <input type="hidden" name="minutes_version" value="{{ $meeting->minutes_version }}">
                 <div class="modal-body overflow-auto bg-light">
                     <div class="tab-content">
                         <div class="tab-pane fade show active" id="minutes_tab_isi" role="tabpanel">
                             <div class="fv-row">
                                 <label class="visually-hidden" for="minutes_text">Isi notulen</label>
-                                <textarea name="minutes" id="minutes_text" class="form-control" rows="20" data-rich-editor>{{ $minutesHtml }}</textarea>
+                                <textarea name="minutes" id="minutes_text" class="form-control" rows="20" data-rich-editor>{{ $draft['body'] ?? $minutesHtml }}</textarea>
                             </div>
                         </div>
 
@@ -58,9 +62,9 @@
                                 </div>
                                 <div class="card-body pt-4">
                                     <div class="d-flex flex-column gap-3" data-decision-rows>
-                                        @foreach ($meeting->decisions as $decision)
+                                        @foreach ($draft['decisions'] ?? $meeting->decisions->pluck('body')->all() as $decision)
                                             <div class="d-flex gap-2 fv-row" data-decision-row>
-                                                <input type="text" name="decisions[]" class="form-control form-control-solid" maxlength="2000" value="{{ $decision->body }}" aria-label="Keputusan">
+                                                <input type="text" name="decisions[]" class="form-control form-control-solid" maxlength="2000" value="{{ $decision }}" aria-label="Keputusan">
                                                 <button type="button" class="btn btn-icon btn-light-danger flex-shrink-0" data-row-remove aria-label="Hapus keputusan"><i class="las la-times fs-3"></i></button>
                                             </div>
                                         @endforeach
@@ -121,12 +125,22 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer flex-center">
-                    <button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary" data-minutes-submit>
-                        <span class="indicator-label">Simpan Notulen</span>
-                        <span class="indicator-progress">Menyimpan...<span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
-                    </button>
+                <div class="modal-footer justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="text-muted fs-7" data-draft-status role="status" aria-live="polite">{{ $draft['saved_label'] ?? 'Tulisan tersimpan otomatis sebagai draf selama Anda menulis.' }}</span>
+                        <button type="button" @class(['btn btn-sm btn-link text-danger p-0', 'd-none' => $draft === null]) data-draft-discard>Buang draf</button>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <button type="button" class="btn btn-light" data-minutes-close>Tutup</button>
+                        <button type="button" class="btn btn-light-primary" data-draft-save>
+                            <span class="indicator-label">Simpan sementara</span>
+                            <span class="indicator-progress">Menyimpan...<span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
+                        </button>
+                        <button type="submit" class="btn btn-primary" data-minutes-submit>
+                            <span class="indicator-label">Simpan &amp; Terbitkan</span>
+                            <span class="indicator-progress">Menyimpan...<span class="spinner-border spinner-border-sm align-middle ms-2"></span></span>
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>

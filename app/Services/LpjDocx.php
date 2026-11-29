@@ -65,7 +65,7 @@ class LpjDocx
         $this->finance($section, $content['closeout']['finance'], $content['cashbook']);
         $this->evaluation($section, $content['closeout']);
         $this->signatures($section, $content['closeout']['committee']['core']);
-        $section->addText('Dibuat dari Organizer, '.$this->time->format(now()).'.', ['size' => 8, 'color' => self::MUTED], ['spaceBefore' => 360]);
+        $section->addText('Dibuat dari '.config('app.brand.name').' - '.config('app.brand.tagline').', '.$this->time->format(now()).'.', ['size' => 8, 'color' => self::MUTED], ['spaceBefore' => 360]);
 
         $path = tempnam(sys_get_temp_dir(), 'lpj');
         IOFactory::createWriter($word, 'Word2007')->save($path);

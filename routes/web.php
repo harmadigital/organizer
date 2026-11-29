@@ -233,6 +233,8 @@ Route::middleware(['auth:web', config('jetstream.auth_session'), 'verified', 'or
                 Route::post('/meetings/{meeting}/update', 'update')->name('meetings.update');
                 Route::post('/meetings/{meeting}/delete', 'delete')->name('meetings.delete');
                 Route::post('/meetings/{meeting}/minutes', 'saveMinutes')->name('meetings.minutes');
+                Route::post('/meetings/{meeting}/minutes/draft', 'saveMinutesDraft')->name('meetings.minutes.draft');
+                Route::post('/meetings/{meeting}/minutes/draft/delete', 'discardMinutesDraft')->name('meetings.minutes.draft.delete');
                 Route::post('/meetings/{meeting}/attendance', 'markAttendance')->name('meetings.attendance');
                 Route::get('/meetings/{meeting}/pdf', 'pdf')->name('meetings.pdf');
                 Route::post('/meetings/{meeting}/comments/insert', 'postComment')->name('meetings.comments.insert');

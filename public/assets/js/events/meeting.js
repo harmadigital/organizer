@@ -5,6 +5,9 @@
  * memindahkannya ke kolom Hadir, langsung tersimpan), form notulen layar penuh dengan editor
  * dokumen (TinyMCE), keputusan dan tindak lanjut, serta komentar. Perubahan selain absensi
  * memuat ulang halaman di tab yang sama.
+ *
+ * Notulen yang belum selesai disimpan sebagai draf: lewat tombol "Simpan sementara", otomatis
+ * setiap 15 detik bila ada perubahan, saat form ditutup, dan saat halaman ditinggalkan.
  */
 (function () {
     var page = document.querySelector('[data-meeting-page]');
@@ -76,6 +79,17 @@
         // lewat Esc atau klik di luar, supaya notulen yang panjang tidak hilang tak sengaja.
         var modal = new bootstrap.Modal(minutesModal, { focus: false, keyboard: false, backdrop: 'static' });
         var editorReady = null;
+        var changes = 0;
+        var savedChanges = 0;
+        var savingDraft = null;
+        var draftStatus = minutesForm.querySelector('[data-draft-status]');
+        var draftDiscard = minutesForm.querySelector('[data-draft-discard]');
+        var hasUnsavedChanges = function () {
+            return changes !== savedChanges;
+        };
+        var markChanged = function () {
+            changes += 1;
+        };
 
         /**
          * Editor dokumen dengan toolbar lengkap: gaya paragraf, huruf, warna, perataan, daftar,
@@ -106,6 +120,8 @@
                 link_default_target: '_blank',
                 content_style: 'body { font-family: Inter, Helvetica, Arial, sans-serif; font-size: 11pt; line-height: 1.6; } table { border-collapse: collapse; } td, th { border: 1px solid #c3c4c7; padding: 4px 6px; }',
                 setup: function (editor) {
+                    editor.on('input change undo redo', markChanged);
+
                     // Pesan error di bawah editor hilang begitu isinya diubah.
                     editor.on('input change', function () {
                         var textarea = minutesForm.querySelector('[data-rich-editor]');
@@ -161,8 +177,12 @@
             }
         };
 
-        var addRow = function (container, template) {
+        var addRow = function (container, template, prepare) {
             var row = template.content.firstElementChild.cloneNode(true);
+
+            if (prepare) {
+                prepare(row);
+            }
 
             container.appendChild(row);
             OrganizerSelect.init(row);
@@ -172,17 +192,174 @@
 
             var first = row.querySelector('input[type="text"]');
 
-            if (first) {
+            if (first && !prepare) {
                 first.focus();
             }
         };
 
+        // Tindak lanjut dari draf: baris baru yang terisi seperti saat ditinggalkan.
+        JSON.parse(minutesForm.dataset.draftActions || '[]').forEach(function (item) {
+            addRow(actionRows, minutesForm.querySelector('[data-action-template]'), function (row) {
+                row.querySelector('[data-action-field="title"]').value = item.title || '';
+                row.querySelector('[data-action-field="due_on"]').value = item.due_on || '';
+
+                if (item.owner_membership_id) {
+                    row.querySelector('[data-action-field="owner_membership_id"]').appendChild(new Option(item.owner_label || '-', item.owner_membership_id, true, true));
+                }
+            });
+        });
+
+        minutesForm.addEventListener('input', markChanged);
+        minutesForm.addEventListener('change', markChanged);
+
+        if (window.jQuery) {
+            // select2 mengabarkan pilihan lewat event jQuery.
+            window.jQuery(minutesForm).on('change', 'select', markChanged);
+        }
+
+        var draftData = function () {
+            renumberActions();
+
+            if (typeof tinymce !== 'undefined') {
+                tinymce.triggerSave();
+            }
+
+            return new FormData(minutesForm);
+        };
+
+        var showDraftStatus = function (text, isError) {
+            draftStatus.textContent = text;
+            draftStatus.classList.toggle('text-danger', Boolean(isError));
+            draftStatus.classList.toggle('text-muted', !isError);
+        };
+
+        /**
+         * Simpan draf. Resolve true bila tersimpan (atau tidak ada yang perlu disimpan).
+         */
+        var saveDraft = function (options) {
+            options = options || {};
+
+            if (savingDraft) {
+                return savingDraft;
+            }
+
+            if (!hasUnsavedChanges() && !options.force) {
+                return Promise.resolve(true);
+            }
+
+            var snapshot = changes;
+            var button = options.button;
+
+            if (button) {
+                button.setAttribute('data-kt-indicator', 'on');
+                button.disabled = true;
+            }
+
+            showDraftStatus('Menyimpan draf…', false);
+
+            savingDraft = OrganizerHttp.request({ url: minutesForm.dataset.draftUrl, method: 'POST', data: draftData() }).then(function (data) {
+                savedChanges = snapshot;
+                showDraftStatus(data.saved_label, false);
+                draftDiscard.classList.remove('d-none');
+
+                return true;
+            }).catch(function (error) {
+                var message = (error.errors && error.errors.minutes && error.errors.minutes[0]) || error.message;
+
+                showDraftStatus('Draf belum tersimpan. ' + message, true);
+
+                if (!options.silent) {
+                    OrganizerHttp.showError(error);
+                }
+
+                return false;
+            }).finally(function () {
+                savingDraft = null;
+
+                if (button) {
+                    button.removeAttribute('data-kt-indicator');
+                    button.disabled = false;
+                }
+            });
+
+            return savingDraft;
+        };
+
+        minutesForm.querySelector('[data-draft-save]').addEventListener('click', function (clickEvent) {
+            saveDraft({ force: true, button: clickEvent.currentTarget });
+        });
+
+        window.setInterval(function () {
+            if (minutesModal.classList.contains('show') && hasUnsavedChanges()) {
+                saveDraft({ silent: true });
+            }
+        }, 15000);
+
+        var closeForm = function () {
+            saveDraft({ silent: true }).then(function (saved) {
+                if (saved) {
+                    modal.hide();
+
+                    return;
+                }
+
+                OrganizerHttp.confirm({ title: 'Draf belum tersimpan', text: 'Tulisan terakhir belum tersimpan. Tetap tutup form?', confirmText: 'Ya, tutup' }).then(function (confirmed) {
+                    if (confirmed) {
+                        modal.hide();
+                    }
+                });
+            });
+        };
+
+        minutesModal.querySelectorAll('[data-minutes-close]').forEach(function (button) {
+            button.addEventListener('click', closeForm);
+        });
+
+        draftDiscard.addEventListener('click', function () {
+            OrganizerHttp.confirm({ title: 'Buang draf notulen?', text: 'Tulisan yang belum diterbitkan akan dihapus. Notulen yang sudah diterbitkan tidak berubah.', confirmText: 'Ya, buang' }).then(function (confirmed) {
+                if (!confirmed) {
+                    return null;
+                }
+
+                return OrganizerHttp.request({ url: minutesForm.dataset.draftDeleteUrl, method: 'POST' }).then(function () {
+                    savedChanges = changes;
+                    rememberTab('notulen');
+                    reload();
+                }).catch(OrganizerHttp.showError);
+            });
+        });
+
+        // Meninggalkan halaman dengan tulisan yang belum tersimpan: kirim draf di latar belakang.
+        window.addEventListener('pagehide', function () {
+            if (!hasUnsavedChanges() || savingDraft) {
+                return;
+            }
+
+            var data = draftData();
+            var token = document.querySelector('meta[name="csrf-token"]');
+
+            data.set('_token', token ? token.content : '');
+
+            if (navigator.sendBeacon && navigator.sendBeacon(minutesForm.dataset.draftUrl, data)) {
+                savedChanges = changes;
+            }
+        });
+
+        window.addEventListener('beforeunload', function (unloadEvent) {
+            if (savingDraft) {
+                unloadEvent.preventDefault();
+                unloadEvent.returnValue = '';
+            }
+        });
+
         minutesForm.querySelector('[data-decision-add]').addEventListener('click', function () {
             addRow(decisionRows, minutesForm.querySelector('[data-decision-template]'));
+            markChanged();
         });
 
         minutesForm.querySelector('[data-action-add]').addEventListener('click', function () {
             addRow(actionRows, minutesForm.querySelector('[data-action-template]'));
+            markChanged();
         });
 
         minutesForm.addEventListener('click', function (clickEvent) {
@@ -192,17 +369,20 @@
                 remove.closest('[data-decision-row], [data-action-row]').remove();
                 renumberActions();
                 refreshTabCounts();
+                markChanged();
             }
         });
 
-        page.querySelector('[data-minutes-open]').addEventListener('click', function () {
-            if (decisionRows.children.length === 0) {
-                addRow(decisionRows, minutesForm.querySelector('[data-decision-template]'));
-            }
+        page.querySelectorAll('[data-minutes-open]').forEach(function (openButton) {
+            openButton.addEventListener('click', function () {
+                if (decisionRows.children.length === 0) {
+                    addRow(decisionRows, minutesForm.querySelector('[data-decision-template]'));
+                }
 
-            refreshTabCounts();
-            bootstrap.Tab.getOrCreateInstance(minutesModal.querySelector('[data-minutes-tab="isi"]')).show();
-            modal.show();
+                refreshTabCounts();
+                bootstrap.Tab.getOrCreateInstance(minutesModal.querySelector('[data-minutes-tab="isi"]')).show();
+                modal.show();
+            });
         });
 
         minutesModal.addEventListener('shown.bs.modal', function () {
@@ -224,6 +404,8 @@
             }
 
             OrganizerHttp.submit(minutesForm, minutesForm.querySelector('[data-minutes-submit]'), { url: minutesForm.dataset.url }).then(function (data) {
+                // Terbit: draf sudah dihapus di server, jadi tidak ada yang perlu disimpan lagi.
+                savedChanges = changes;
                 modal.hide();
 
                 var message = 'Notulen tersimpan dan dapat dibaca semua panitia.';

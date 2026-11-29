@@ -466,12 +466,6 @@ body.app-auth { padding-bottom: 0; background: #fff; }
 .app-password { position: relative; display: block; }
 .app-password input { padding-right: 112px !important; }
 .app-password-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); min-height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--app-primary); font-size: 14px; font-weight: 700; }
-.app-check { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 15px; cursor: pointer; }
-.app-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.app-check-box { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #c7d0dc; border-radius: 7px; color: transparent; }
-.app-check-box .app-icon { width: 15px; height: 15px; stroke-width: 3.5; }
-.app-check input:checked + .app-check-box { border-color: var(--app-primary); background: var(--app-primary); color: #fff; }
-.app-check input:focus-visible + .app-check-box { box-shadow: 0 0 0 4px rgba(27, 132, 255, .2); }
 .app-auth-form .app-btn { margin-top: 24px; }
 .app-auth-help { margin-top: 18px; color: var(--app-muted); font-size: 14px; text-align: center; }
 
